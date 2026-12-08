@@ -8,7 +8,7 @@ A one-page, statically generated site that introduces **Gofleeks** (owned by ZAR
 
 ## Requirements
 
-- Node 22 LTS (`.nvmrc`; `engines` allows >=22.22.3 <23)
+- Node 22 or 24 LTS (`.nvmrc` pins 22; `engines` allows >=22.22.3 <23 or >=24.15.0 <25)
 - pnpm 10.28 (`packageManager` field; run `corepack enable`)
 
 ## Commands
@@ -20,7 +20,7 @@ pnpm lint                # ESLint (@nuxt/eslint)
 pnpm typecheck           # vue-tsc through nuxt typecheck
 pnpm build               # production build
 pnpm generate            # static output in .output/public
-pnpm serve:static        # serve .output/public at http://127.0.0.1:4173
+pnpm serve:static        # serve .output/public at http://localhost:4173 (IPv4 and IPv6 loopback)
 pnpm exec playwright install chromium   # first time only
 pnpm test:e2e            # Playwright tests against the generated output (run generate first)
 ```
