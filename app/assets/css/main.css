@@ -139,3 +139,12 @@ a { color: inherit; }
     @keyframes scrub { from { transform: translateX(4%); } to { transform: translateX(-40%); } }
   }
 }
+
+/* ---------- Pinned scroll scenes (Apple-style) ----------
+   A scene is tall; its stage sticks to the viewport while the scene scrolls past.
+   --p (0 → 1) is written by plugins/scenes.client.ts. Without JS or with reduced motion,
+   scenes collapse to normal height and --p stays 1, so every scene shows its finished state. */
+.scene { position: relative; --p: 1; }
+.stage { position: relative; min-height: 100svh; overflow: hidden; }
+.scenes-on .scene { --p: 0; height: var(--len, 250vh); }
+.scenes-on .stage { position: sticky; top: 0; height: 100svh; min-height: 0; }

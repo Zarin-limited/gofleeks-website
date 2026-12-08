@@ -7,7 +7,7 @@ import { site } from '~/content/site'
     <div class="bar glass">
       <a href="#top" class="mark">{{ site.name }}</a>
       <nav aria-label="Sections" class="nav">
-        <a href="#idea" class="nav-link wide-only">The idea</a>
+        <a href="#fleeks" class="nav-link wide-only">Fleeks</a>
         <a href="#fleekers" class="nav-link wide-only">Fleekers</a>
         <a href="#launch" class="nav-link launch">
           <span class="wide-only">{{ site.launchStatus }}</span>
