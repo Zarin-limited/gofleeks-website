@@ -168,3 +168,27 @@ test('phone mockups are labelled as concepts', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Concept illustration, not the final app.')).toHaveCount(2)
 })
+
+test('Gofleekers ring: tiles spread around the name', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  await page.locator('#gofleekers').evaluate((el) => {
+    document.documentElement.style.scrollBehavior = 'auto'
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * 0.7)
+  })
+  await page.waitForTimeout(1200)
+  const centres = await page.locator('#gofleekers .dot').evaluateAll(els => els.map((e) => {
+    const b = e.getBoundingClientRect()
+    return `${Math.round((b.x + b.width / 2) / 20)},${Math.round((b.y + b.height / 2) / 20)}`
+  }))
+  expect(centres.length).toBe(14)
+  // Every tile sits in its own place on the ring (none stacked on another).
+  expect(new Set(centres).size).toBe(14)
+})
+
+test('the colour field behind the glass keeps drifting', async ({ page }) => {
+  await page.goto('/')
+  const durations = await page.locator('.blob').evaluateAll(els => els.map(e => getComputedStyle(e).animationDuration))
+  expect(durations.length).toBeGreaterThan(0)
+  for (const d of durations) expect(parseFloat(d), d).toBeGreaterThan(5)
+})

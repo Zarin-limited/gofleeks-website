@@ -19,7 +19,7 @@ defineProps<{ blobs: DriftBlob[] }>()
         '--c': b.color,
         '--dx': b.dx,
         '--dy': b.dy,
-        '--t': `${b.duration ?? 16}s`,
+        '--dur': `${b.duration ?? 16}s`,
         '--o': String(b.opacity ?? 0.75),
       }"
     />

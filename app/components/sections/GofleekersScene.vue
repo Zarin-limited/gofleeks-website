@@ -12,7 +12,7 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
           v-for="(t, i) in ring"
           :key="i"
           class="dot moving"
-          :style="{ background: t.bg, color: t.fg, '--a': `${t.a}deg` }"
+          :style="{ background: t.bg, color: t.fg, '--ang': `${t.a}deg` }"
         >
           <TileGlyph :kind="t.kind" />
         </div>
@@ -47,7 +47,7 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 .dot {
   position: absolute; width: clamp(44px, 6vw, 84px); aspect-ratio: 1; border-radius: 26%; display: grid; place-items: center;
   margin: calc(clamp(44px, 6vw, 84px) / -2);
-  transform: rotate(var(--a)) translateX(calc(min(46vw, 70vh) * (.4 + var(--g) * .6))) rotate(calc(-1 * var(--a)));
+  transform: rotate(var(--ang)) translateX(calc(min(46vw, 70vh) * (.4 + var(--g) * .6))) rotate(calc(-1 * var(--ang)));
   opacity: calc(var(--g) * .95); box-shadow: 0 10px 26px rgba(22, 33, 11, .18);
 }
 
@@ -55,6 +55,6 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 
 @media (max-width: 719px) {
   .giant { font-size: 19vw; font-stretch: 55%; }
-  .dot { width: 11vw; margin: -5.5vw; transform: rotate(var(--a)) translateX(calc(44vw * (.5 + var(--g) * .5))) rotate(calc(-1 * var(--a))); }
+  .dot { width: 11vw; margin: -5.5vw; transform: rotate(var(--ang)) translateX(calc(44vw * (.5 + var(--g) * .5))) rotate(calc(-1 * var(--ang))); }
 }
 </style>
