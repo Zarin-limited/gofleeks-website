@@ -92,7 +92,7 @@ a { color: inherit; }
   position: absolute; border-radius: 50%;
   background: radial-gradient(closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 0%, transparent) 100%);
   opacity: var(--o, .75);
-  animation: drift var(--t, 16s) ease-in-out infinite alternate;
+  animation: drift var(--dur, 16s) ease-in-out infinite alternate;
   will-change: transform;
 }
 @keyframes drift { to { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1.1)); } }
@@ -142,7 +142,9 @@ a { color: inherit; }
 
 @property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
 /* Scene values are registered as typed numbers so the browser resolves each calc() once,
-   instead of re-parsing untyped variable text for every element on every frame. */
+   instead of re-parsing untyped variable text for every element on every frame.
+   These names are reserved for unitless numbers: a value with a unit (deg, s, px) set on one
+   of them is invalid and silently becomes the initial value. Use another name for those. */
 @property --h { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --k { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --a { syntax: '<number>'; inherits: true; initial-value: 0; }
