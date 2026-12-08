@@ -68,15 +68,15 @@ a { color: inherit; }
 /* ---------- Glass ---------- */
 .glass {
   background: rgba(255, 255, 255, .26);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, .6);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 24px 60px rgba(22, 33, 11, .18);
 }
 .glass-dark {
   background: rgba(243, 248, 220, .08);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
   border: 1px solid rgba(243, 248, 220, .22);
   box-shadow: inset 0 1px 0 rgba(243, 248, 220, .25);
 }
@@ -140,6 +140,27 @@ a { color: inherit; }
   }
 }
 
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
+/* Scene values are registered as typed numbers so the browser resolves each calc() once,
+   instead of re-parsing untyped variable text for every element on every frame. */
+@property --h { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --k { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --a { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --b { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --c { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --t { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --open { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --close { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --o { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --b1 { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --ty { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --b2 { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --g { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --l { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --x { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --y { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --d { syntax: '<number>'; inherits: true; initial-value: 0; }
+
 /* ---------- Pinned scroll scenes (Apple-style) ----------
    A scene is tall; its stage sticks to the viewport while the scene scrolls past.
    --p (0 → 1) is written by plugins/scenes.client.ts. Without JS or with reduced motion,
@@ -147,4 +168,6 @@ a { color: inherit; }
 .scene { position: relative; --p: 1; }
 .stage { position: relative; min-height: 100svh; overflow: hidden; }
 .scenes-on .scene { --p: 0; height: var(--len, 250vh); }
-.scenes-on .stage { position: sticky; top: 0; height: 100svh; min-height: 0; }
+.scenes-on .stage { position: sticky; top: 0; height: 100svh; min-height: 0; contain: layout paint; }
+/* Promote moving parts to their own compositor layers so scrolling only re-composites. */
+.scenes-on .moving { will-change: transform, opacity; backface-visibility: hidden; }
