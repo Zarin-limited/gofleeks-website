@@ -1,7 +1,7 @@
 /**
  * Single source of truth for site copy and the official Gofleeks vocabulary.
- * Spellings and meanings come from the owner-supplied brief (WEBSITE_BRIEF.md §3).
- * Launch claims must stay within the confirmed V1 scope: no dates, downloads,
+ * Keep the official spellings exactly: Gofleeks, Fleeks, Fleekin, Fleekers, Gofleekers.
+ * Launch claims must stay within the confirmed first-release scope: no dates, downloads,
  * group chat, trending or encryption claims.
  */
 
