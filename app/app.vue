@@ -30,12 +30,10 @@ useHead({
     <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader />
     <main id="main">
-      <div id="top" />
-      <HeroSection />
-      <IdeaSection />
-      <FleeksSection />
-      <FleekersSection />
-      <GofleekersSection />
+      <HeroScene />
+      <PostsScene />
+      <FleekersScene />
+      <GofleekersScene />
       <LaunchSection />
     </main>
     <SiteFooter />

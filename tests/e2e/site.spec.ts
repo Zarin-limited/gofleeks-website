@@ -65,8 +65,15 @@ test('reduced motion: no running animations, everything visible', async ({ brows
   for (const term of TERMS) {
     const heading = page.getByRole('heading', { name: term, exact: true })
     await heading.scrollIntoViewIfNeeded()
-    expect(await heading.evaluate(el => Number(getComputedStyle(el.closest('.reveal') ?? el).opacity))).toBe(1)
+    const opacity = await heading.evaluate((el) => {
+      let o = 1
+      for (let n: Element | null = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity)
+      return o
+    })
+    expect(opacity, term).toBeGreaterThan(0.99)
   }
+  // Scenes are not pinned with reduced motion: the page reads top to bottom.
+  expect(await page.evaluate(() => document.documentElement.classList.contains('scenes-on'))).toBe(false)
   await context.close()
 })
 
@@ -122,7 +129,13 @@ for (const width of [320, 390, 1440]) {
     await page.goto('/')
     for (const name of ['Gofleekers', 'Fleekers', 'Soon. On Android.']) {
       const heading = page.getByRole('heading', { name, exact: true })
-      await heading.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      // Scroll to the point where the heading's scene is fully played (about 70% through a pinned scene).
+      await heading.evaluate((el) => {
+        const scene = el.closest('[data-scene]') as HTMLElement | null
+        if (!scene) return el.scrollIntoView({ block: 'center' })
+        const top = scene.getBoundingClientRect().top + window.scrollY
+        window.scrollTo(0, top + (scene.offsetHeight - window.innerHeight) * 0.7)
+      })
       await page.waitForTimeout(400)
       const box = (await heading.boundingBox())!
       const textWidth = await heading.evaluate((el) => {
@@ -136,3 +149,22 @@ for (const width of [320, 390, 1440]) {
     await context.close()
   })
 }
+
+test('pinned scenes play as the page scrolls', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const scene = page.locator('#fleeks')
+  const progress = () => scene.evaluate(el => Number(getComputedStyle(el).getPropertyValue('--p')))
+  expect(await progress()).toBe(0)
+  await scene.evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY
+    window.scrollTo(0, top + (el.offsetHeight - window.innerHeight) / 2)
+  })
+  await expect.poll(progress).toBeGreaterThan(0.4)
+  await expect.poll(progress).toBeLessThan(0.6)
+})
+
+test('phone mockups are labelled as concepts', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('Concept illustration, not the final app.')).toHaveCount(2)
+})
