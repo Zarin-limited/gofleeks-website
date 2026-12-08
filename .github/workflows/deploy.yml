@@ -1,0 +1,52 @@
+name: Deploy to Vercel
+
+# Builds the static site in GitHub Actions and uploads the prebuilt output with the Vercel CLI.
+# (The Vercel Git integration can't link a private organisation repo on the Hobby plan.)
+# Needs one repository secret: VERCEL_TOKEN. Without it this workflow skips the deploy step.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: team_6C5DdmvdACWlXWupRlssrhYE
+  VERCEL_PROJECT_ID: prj_ZqZMfECrF3Ar3D1u3ie4NnmVtzPS
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - if: env.VERCEL_TOKEN == ''
+        run: echo "::warning::VERCEL_TOKEN secret is not set, so nothing was deployed."
+      - if: env.VERCEL_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.VERCEL_TOKEN != ''
+        uses: pnpm/action-setup@v4
+      - if: env.VERCEL_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: env.VERCEL_TOKEN != ''
+        run: pnpm install --frozen-lockfile
+      - name: Pull Vercel project settings
+        if: env.VERCEL_TOKEN != ''
+        run: pnpm dlx vercel@68.7.0 pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        if: env.VERCEL_TOKEN != ''
+        run: pnpm dlx vercel@68.7.0 build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy to production
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          url=$(pnpm dlx vercel@68.7.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"

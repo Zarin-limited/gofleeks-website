@@ -53,4 +53,6 @@ Edit `app/content/site.ts` only. Keep the official spellings (Gofleeks, Fleeks, 
 
 ## Deployment
 
-None yet. Any static host can serve `.output/public`. Deploy only after the owner approves the domain, the host and the launch.
+The site is hosted on Vercel, in project `gofleeks-website` under the team "bos-code's projects". `.github/workflows/deploy.yml` builds and deploys every push to `main` with the Vercel CLI. That needs a repository secret, `VERCEL_TOKEN`; without it the workflow skips the deploy. Vercel's Git integration isn't used because the Hobby plan can't link a private organisation repo.
+
+There's no custom domain yet. Vercel Authentication is on, so only signed-in team members can open the `*.vercel.app` address until launch.
