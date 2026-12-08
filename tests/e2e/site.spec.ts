@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test'
+
+const TERMS = ['Fleeks', 'Fleekin', 'Fleekers', 'Gofleekers']
+const WIDTHS = [320, 360, 390, 768, 1024, 1440, 1920]
+
+test('prerendered HTML contains the brand, every official term and the launch status', async ({ request }) => {
+  const html = await (await request.get('/')).text()
+  expect(html).toContain('Gofleeks')
+  for (const term of TERMS) expect(html).toContain(term)
+  expect(html).toContain('Coming soon to Android')
+  expect(html).toContain('ZARAIN LIMITED')
+  expect(html).toMatch(/<html[^>]*lang="en"/)
+})
+
+test('metadata: title, description, share image, preview is not indexable', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle('Gofleeks: coming soon to Android')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /social app/)
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-image\.png$/)
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+})
+
+test('no claims outside the confirmed launch scope', async ({ page }) => {
+  await page.goto('/')
+  const text = (await page.locator('body').innerText()).toLowerCase()
+  for (const banned of ['end-to-end', 'encrypted', 'group chat', 'trending', 'download now', 'google play', 'available now', 'livestream', 'video call'])
+    expect(text, `found "${banned}"`).not.toContain(banned)
+})
+
+test('one h1 named Gofleeks, sections in order', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('h1')).toHaveCount(1)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Gofleeks')
+  for (const term of TERMS) await expect(page.getByRole('heading', { level: 2, name: term, exact: true })).toBeVisible()
+})
+
+test('every in-page link points at an existing section', async ({ page }) => {
+  await page.goto('/')
+  const hrefs = await page.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')!))
+  expect(hrefs.length).toBeGreaterThan(0)
+  for (const href of hrefs) await expect(page.locator(href), href).toHaveCount(1)
+  const external = await page.locator('a[href]:not([href^="#"])').count()
+  expect(external).toBe(0)
+})
+
+test('the Go slider works from the keyboard and keeps the spelling', async ({ page }) => {
+  await page.goto('/')
+  // Wait until Nuxt has hydrated, so the slider is wired to the wordmark.
+  await page.locator('[data-interactive]').waitFor()
+  const slider = page.getByLabel('How loud is your Go?')
+  await slider.focus()
+  const go = page.locator('.go')
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight')
+  await expect(slider).toHaveValue('120')
+  await expect.poll(() => go.evaluate(el => getComputedStyle(el).fontStretch)).toBe('120%')
+  await expect(page.locator('h1')).toHaveAttribute('aria-label', 'Gofleeks')
+})
+
+test('reduced motion: no running animations, everything visible', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  await page.goto('/')
+  const running = await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length)
+  expect(running).toBe(0)
+  for (const term of TERMS) {
+    const heading = page.getByRole('heading', { name: term, exact: true })
+    await heading.scrollIntoViewIfNeeded()
+    expect(await heading.evaluate(el => Number(getComputedStyle(el.closest('.reveal') ?? el).opacity))).toBe(1)
+  }
+  await context.close()
+})
+
+test('page works without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/')
+  for (const term of TERMS) await expect(page.getByRole('heading', { name: term, exact: true })).toBeAttached()
+  await expect(page.getByText('Soon. On Android.')).toBeAttached()
+  await context.close()
+})
+
+for (const width of WIDTHS) {
+  test(`no horizontal overflow at ${width}px`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 900 } })
+    const page = await context.newPage()
+    await page.goto('/')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    await context.close()
+  })
+}
+
+test('touch targets in header and hero are at least 44px tall', async ({ page }) => {
+  await page.goto('/')
+  // Let the one-off page-load sequence finish (it scales elements in) before measuring.
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter(a => a.timeline === document.timeline && a.effect?.getComputedTiming().iterations !== Infinity)
+    .map(a => a.finished)))
+  for (const loc of [page.locator('header a:visible'), page.getByLabel('How loud is your Go?')]) {
+    for (const el of await loc.all()) {
+      const box = await el.boundingBox()
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+    }
+  }
+})
+
+test('no console errors and no failed requests', async ({ page }) => {
+  const problems: string[] = []
+  page.on('console', m => m.type() === 'error' && problems.push(m.text()))
+  page.on('requestfailed', r => problems.push(`failed: ${r.url()}`))
+  page.on('response', r => r.status() >= 400 && problems.push(`${r.status()}: ${r.url()}`))
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.mouse.wheel(0, 6000)
+  await page.waitForTimeout(500)
+  expect(problems).toEqual([])
+})
+
+for (const width of [320, 390, 1440]) {
+  test(`big headings sit fully on screen once scrolled in (${width}px)`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 800 } })
+    const page = await context.newPage()
+    await page.goto('/')
+    for (const name of ['Gofleekers', 'Fleekers', 'Soon. On Android.']) {
+      const heading = page.getByRole('heading', { name, exact: true })
+      await heading.evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(400)
+      const box = (await heading.boundingBox())!
+      const textWidth = await heading.evaluate((el) => {
+        const r = document.createRange(); r.selectNodeContents(el)
+        const b = r.getBoundingClientRect(); return { left: b.left, right: b.right }
+      })
+      expect(box.height, name).toBeGreaterThan(0)
+      expect(textWidth.left, `${name} left edge`).toBeGreaterThanOrEqual(0)
+      expect(textWidth.right, `${name} right edge`).toBeLessThanOrEqual(width)
+    }
+    await context.close()
+  })
+}

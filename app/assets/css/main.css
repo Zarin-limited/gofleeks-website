@@ -1,0 +1,141 @@
+/* Gofleeks pre-launch site — approved Direction C ("Loud", glass pass), 8 Dec 2026.
+   Palette and type are EXPLORATORY pending official brand assets (open decision PD-01). */
+
+@font-face {
+  font-family: 'Anybody';
+  src: url('/fonts/anybody-latin-var.woff2') format('woff2-variations'), url('/fonts/anybody-latin-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Familjen Grotesk';
+  src: url('/fonts/familjen-grotesk-latin-var.woff2') format('woff2-variations'), url('/fonts/familjen-grotesk-latin-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --lemon: #D6F23A;      /* exploratory brand lemon green */
+  --bottle: #16210B;     /* ink; 14.2:1 on lemon */
+  --pale: #F3F8DC;       /* text on bottle */
+  --leaf: #4E8A2E;
+  --sky: #A9D3F2;
+  --orchid: #E2A8DC;
+
+  --display: 'Anybody', 'Arial Narrow', sans-serif;
+  --text: 'Familjen Grotesk', system-ui, sans-serif;
+
+  --gutter: clamp(20px, 4vw, 40px);
+  --max: 1400px;
+  --section-y: clamp(88px, 11vw, 160px);
+  --ease-out: cubic-bezier(.2, .8, .1, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--lemon);
+  color: var(--bottle);
+  font-family: var(--text);
+  font-size: clamp(17px, 1.1vw + 12px, 19px);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+h1, h2, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 6px; }
+[id] { scroll-margin-top: 96px; }
+
+.skip-link {
+  position: absolute; left: 12px; top: -100px; z-index: 20;
+  padding: 12px 18px; border-radius: 999px; background: var(--bottle); color: var(--lemon); font-weight: 600;
+}
+.skip-link:focus { top: 12px; }
+
+.wrap { max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+.dark { background: var(--bottle); color: var(--pale); }
+/* A wipe section paints its dark ground on a layer behind the content, so revealing it never clips text. */
+.wipe { background: transparent; isolation: isolate; }
+.wipe::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bottle); }
+.display { font-family: var(--display); line-height: .9; }
+
+/* ---------- Glass ---------- */
+.glass {
+  background: rgba(255, 255, 255, .26);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, .6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 24px 60px rgba(22, 33, 11, .18);
+}
+.glass-dark {
+  background: rgba(243, 248, 220, .08);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(243, 248, 220, .22);
+  box-shadow: inset 0 1px 0 rgba(243, 248, 220, .25);
+}
+/* Without backdrop-filter, glass falls back to a solid, readable panel. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: rgba(243, 248, 220, .92); }
+  .glass-dark { background: #24321A; }
+}
+
+/* ---------- Drifting colour field (decorative) ---------- */
+.field { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.blob {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 0%, transparent) 100%);
+  opacity: var(--o, .75);
+  animation: drift var(--t, 16s) ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes drift { to { transform: translate(var(--dx), var(--dy)) scale(var(--s, 1.1)); } }
+
+/* ---------- Page-load sequence ---------- */
+.rise { display: inline-block; animation: rise 1000ms var(--ease-out) both; }
+@keyframes rise { from { transform: translateY(70%); opacity: 0; filter: blur(14px); } }
+.settle { animation: settle 1300ms var(--ease-out) 700ms both; }
+@keyframes settle { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+
+/* ---------- Scroll-linked reveals (progressive: content is visible where unsupported) ---------- */
+@supports (animation-timeline: view()) {
+  .wipe::before { animation: wipe linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+  @keyframes wipe {
+    from { clip-path: inset(6% 2% 0 2% round 56px); }
+    to { clip-path: inset(0 0 0 0 round 0); }
+  }
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 5% cover 28%; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(90px); filter: blur(12px); } }
+  .pop { animation: pop linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
+  .pop-late { animation-range: entry 30% cover 42%; }
+  @keyframes pop { from { opacity: 0; transform: translateY(50px) scale(.85); } }
+  .scrub { animation: scrub linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  @keyframes scrub { from { transform: translateX(6%); } to { transform: translateX(-22%); } }
+  /* Headings slide in from the right and come to rest fully on screen. */
+  .slide-in { animation: slide-in linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  @keyframes slide-in { from { transform: translateX(14%); opacity: .2; } to { transform: translateX(0); opacity: 1; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .blob, .rise, .settle, .wipe::before, .reveal, .pop, .scrub, .slide-in { animation: none !important; }
+  .go { transition: none !important; }
+}
+
+@media (max-width: 719px) {
+  :root { --section-y: 88px; }
+  .grid { display: block; }
+  @supports (animation-timeline: view()) {
+    @keyframes wipe {
+      from { clip-path: inset(4% 3% 0 3% round 40px); }
+      to { clip-path: inset(0 0 0 0 round 0); }
+    }
+    @keyframes scrub { from { transform: translateX(4%); } to { transform: translateX(-40%); } }
+  }
+}
