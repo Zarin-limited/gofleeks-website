@@ -4,7 +4,7 @@ import { site } from '~/content/site'
 
 <template>
   <header class="site-header">
-    <div class="bar glass">
+    <div class="bar">
       <a href="#top" class="mark">{{ site.name }}</a>
       <nav aria-label="Sections" class="nav">
         <a href="#fleeks" class="nav-link wide-only">Fleeks</a>
@@ -24,6 +24,10 @@ import { site } from '~/content/site'
   max-width: var(--max); margin: 0 auto; padding: 12px var(--gutter) 0;
 }
 .bar {
+  /* Frosted look without a live backdrop blur: the header floats over moving content the whole
+     way down, and re-blurring it every frame was the biggest cause of dropped frames. */
+  background: rgba(238, 249, 170, .94); border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 12px 32px rgba(22, 33, 11, .16);
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 8px 8px 8px 22px; border-radius: 999px; font-weight: 600;
 }

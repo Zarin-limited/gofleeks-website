@@ -25,7 +25,7 @@ const blobs: DriftBlob[] = [
     <div class="stage">
       <DriftField :blobs="blobs" />
 
-      <div class="mark-wrap">
+      <div class="mark-wrap moving">
         <h1 id="wordmark" class="wordmark display" aria-label="Gofleeks">
           <span class="rise" aria-hidden="true"><span class="go" :style="goStyle">Go</span></span><span class="rest" aria-hidden="true"><span
             v-for="(ch, i) in letters"
@@ -42,7 +42,7 @@ const blobs: DriftBlob[] = [
       </div>
 
       <div class="reveal-row">
-        <p class="statement display">{{ site.hero.statement }}</p>
+        <p class="statement display moving">{{ site.hero.statement }}</p>
       </div>
     </div>
   </section>
@@ -58,7 +58,7 @@ const blobs: DriftBlob[] = [
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: clamp(20px, 3vh, 36px); padding: 96px var(--gutter) 40px;
   transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .5));
-  transform-origin: 50% 40%; opacity: calc(1 - var(--h) * 1.15); filter: blur(calc(var(--h) * 8px));
+  transform-origin: 50% 40%; opacity: calc(1 - var(--h) * 1.15);
 }
 .wordmark {
   font-weight: 900; font-size: min(17vw, 250px); line-height: .86; letter-spacing: -0.04em;
@@ -81,7 +81,6 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
   max-width: 11em; text-align: center; font-weight: 800; font-stretch: 70%;
   font-size: clamp(44px, 8vw, 132px); line-height: .95;
   opacity: var(--k); transform: translateY(calc((1 - var(--k)) * 18vh)) scale(calc(.7 + var(--k) * .3));
-  filter: blur(calc((1 - var(--k)) * 10px));
 }
 
 /* No JS or reduced motion: everything laid out in reading order, nothing pinned. */
@@ -89,7 +88,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 :root:not(.scenes-on) .reveal-row { position: relative; inset: auto; top: auto; transform: none; }
 :root:not(.scenes-on) .mark-wrap { padding-top: 120px; }
 :root:not(.scenes-on) .reveal-row { padding-block: 40px 96px; }
-:root:not(.scenes-on) .mark-wrap { opacity: 1; filter: none; }
+:root:not(.scenes-on) .mark-wrap { opacity: 1; }
 :root:not(.scenes-on) .control { opacity: 1; }
 
 @media (max-width: 719px) {

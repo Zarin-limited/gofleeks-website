@@ -7,19 +7,19 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 <template>
   <section id="gofleekers" class="scene gofleekers" data-scene aria-labelledby="gofleekers-title" style="--len: 240vh">
     <div class="stage">
-      <div class="ring" aria-hidden="true">
+      <div class="ring moving" aria-hidden="true">
         <div
           v-for="(t, i) in ring"
           :key="i"
-          class="dot"
+          class="dot moving"
           :style="{ background: t.bg, color: t.fg, '--a': `${t.a}deg` }"
         >
           <TileGlyph :kind="t.kind" />
         </div>
       </div>
       <div class="center">
-        <h2 id="gofleekers-title" class="display giant">{{ site.gofleekers.term }}</h2>
-        <p class="line glass">{{ site.gofleekers.line }}</p>
+        <h2 id="gofleekers-title" class="display giant moving">{{ site.gofleekers.term }}</h2>
+        <p class="line glass moving">{{ site.gofleekers.line }}</p>
       </div>
     </div>
   </section>

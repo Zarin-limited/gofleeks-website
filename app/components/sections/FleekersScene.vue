@@ -15,11 +15,11 @@ const blobs: DriftBlob[] = [
       <div class="panel">
         <DriftField :blobs="blobs" />
         <div class="inner">
-          <div class="copy">
+          <div class="copy moving">
             <h2 id="fleekers-title" class="display title">{{ site.fleekers.term }}</h2>
             <p class="line">{{ site.fleekers.line }}</p>
           </div>
-          <figure class="device">
+          <figure class="device moving">
             <ConceptPhone>
               <ConceptChat :first="first" :second="second" />
             </ConceptPhone>

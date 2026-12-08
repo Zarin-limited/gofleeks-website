@@ -11,7 +11,7 @@ const tiles = makeTiles(COLS * ROWS).map((t, i) => {
   const y = (r - (ROWS - 1) / 2) / ROWS
   // Tiles nearest the centre arrive first.
   const dist = Math.hypot(x * 1.4, y)
-  return { ...t, x, y, delay: Math.min(.5, dist * .7) }
+  return { ...t, x, y, delay: Math.min(.5, dist * .7), edge: c === 0 || c === COLS - 1 }
 })
 </script>
 
@@ -22,26 +22,27 @@ const tiles = makeTiles(COLS * ROWS).map((t, i) => {
         <div
           v-for="(t, i) in tiles"
           :key="i"
-          class="tile"
+          class="tile moving"
+          :class="{ edge: t.edge }"
           :style="{ background: t.bg, color: t.fg, '--x': t.x, '--y': t.y, '--d': t.delay }"
         >
           <TileGlyph :kind="t.kind" />
         </div>
       </div>
 
-      <figure class="device">
+      <figure class="device moving">
         <ConceptPhone>
           <ConceptFeed />
         </ConceptPhone>
         <figcaption>{{ site.hero.concept }}</figcaption>
       </figure>
 
-      <div class="copy one">
+      <div class="copy one moving">
         <h2 class="display term">{{ site.fleeks.term }}</h2>
         <p class="line display">{{ site.fleeks.line }}</p>
         <p class="detail">{{ site.fleeks.detail }}</p>
       </div>
-      <div class="copy many">
+      <div class="copy many moving">
         <h2 class="display term wide">{{ site.fleekin.term }}</h2>
         <p class="line display">{{ site.fleekin.line }}</p>
       </div>
@@ -85,8 +86,9 @@ figcaption { font-size: 13px; font-weight: 600; opacity: .8; }
 .many {
   left: 50%; top: 50%; text-align: center; max-width: none;
   padding: 28px 40px; border-radius: 36px;
-  background: rgba(255, 255, 255, .3); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, .6);
+  /* Frosted look without a live backdrop blur: 40 tiles move underneath, and re-blurring them every frame is costly. */
+  background: rgba(246, 251, 214, .82);
+  border: 1px solid rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 24px 60px rgba(22, 33, 11, .18);
   opacity: var(--c); transform: translate(-50%, -50%) scale(calc(.9 + var(--c) * .1));
 }
 .term { font-weight: 900; font-stretch: 55%; font-size: clamp(64px, 8vw, 120px); line-height: .9; }
@@ -104,6 +106,8 @@ figcaption { font-size: 13px; font-weight: 600; opacity: .8; }
   .one { left: var(--gutter); right: var(--gutter); top: auto; bottom: 7vh; transform: translateY(calc((1 - var(--a)) * 60px)); text-align: center; max-width: none; }
   .detail { margin-inline: auto; font-size: 15px; }
   .tile { width: 15vw; margin: -7.5vw 0 0 -7.5vw; }
+  /* Mostly off-screen on phones: skip them so each frame does less work. */
+  .tile.edge { display: none; }
   .many { padding: 22px 26px; width: calc(100vw - 2 * var(--gutter)); }
   .term.wide { font-size: 15vw; }
 }
