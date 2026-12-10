@@ -1,4 +1,10 @@
 // Static, prerendered one-page site. No runtime backend, analytics or third-party scripts.
+
+// Read through globalThis because this project doesn't include Node's type definitions.
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
+// Vercel sets this at build time to the production host, e.g. gofleeks-website.vercel.app.
+const vercelProductionHost = env.VERCEL_PROJECT_PRODUCTION_URL
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   modules: ['@nuxt/eslint'],
@@ -12,9 +18,7 @@ export default defineNuxtConfig({
       // Share previews (WhatsApp, X, LinkedIn) need an absolute og:image address. Until siteUrl is
       // set, use the production address that Vercel provides at build time. This is not the
       // canonical domain and is never used for the canonical link.
-      shareBaseUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : '',
+      shareBaseUrl: vercelProductionHost ? `https://${vercelProductionHost}` : '',
       // Keep the preview out of search engines until the launch is approved.
       indexable: false,
     },
