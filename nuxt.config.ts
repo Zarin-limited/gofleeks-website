@@ -9,6 +9,12 @@ export default defineNuxtConfig({
     public: {
       // Set NUXT_PUBLIC_SITE_URL only once the owner confirms the public domain.
       siteUrl: '',
+      // Share previews (WhatsApp, X, LinkedIn) need an absolute og:image address. Until siteUrl is
+      // set, use the production address that Vercel provides at build time. This is not the
+      // canonical domain and is never used for the canonical link.
+      shareBaseUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : '',
       // Keep the preview out of search engines until the launch is approved.
       indexable: false,
     },

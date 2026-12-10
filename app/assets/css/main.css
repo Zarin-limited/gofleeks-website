@@ -90,7 +90,9 @@ a { color: inherit; }
 .field { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .blob {
   position: absolute; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 0%, transparent) 100%);
+  /* Untyped on purpose: --c, --a, --t and the other short names are registered as numbers below,
+     and a colour stored in one of them is dropped, which left the field blank. */
+  background: radial-gradient(closest-side, var(--blob-color) 0%, color-mix(in srgb, var(--blob-color) 0%, transparent) 100%);
   opacity: var(--o, .75);
   animation: drift var(--dur, 16s) ease-in-out infinite alternate;
   will-change: transform;
