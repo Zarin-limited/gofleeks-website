@@ -5,7 +5,7 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 </script>
 
 <template>
-  <section id="gofleekers" class="scene gofleekers" data-scene aria-labelledby="gofleekers-title" style="--len: 240vh">
+  <section id="gofleekers" class="scene gofleekers" data-scene aria-labelledby="gofleekers-title" style="--len: 200vh">
     <div class="stage">
       <div class="ring moving" aria-hidden="true">
         <div
@@ -47,7 +47,8 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 .dot {
   position: absolute; width: clamp(44px, 6vw, 84px); aspect-ratio: 1; border-radius: 26%; display: grid; place-items: center;
   margin: calc(clamp(44px, 6vw, 84px) / -2);
-  transform: rotate(var(--ang)) translateX(calc(min(46vw, 70vh) * (.4 + var(--g) * .6))) rotate(calc(-1 * var(--ang)));
+  /* The last rotate undoes both the tile's own angle and the ring's turn, so glyphs stay upright. */
+  transform: rotate(var(--ang)) translateX(calc(min(46vw, 70vh) * (.4 + var(--g) * .6))) rotate(calc(-1 * var(--ang) - var(--p) * 120deg));
   opacity: calc(var(--g) * .95); box-shadow: 0 10px 26px rgba(22, 33, 11, .18);
 }
 
@@ -55,6 +56,6 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 
 @media (max-width: 719px) {
   .giant { font-size: 19vw; font-stretch: 55%; }
-  .dot { width: 11vw; margin: -5.5vw; transform: rotate(var(--ang)) translateX(calc(44vw * (.5 + var(--g) * .5))) rotate(calc(-1 * var(--ang))); }
+  .dot { width: 11vw; margin: -5.5vw; transform: rotate(var(--ang)) translateX(calc(44vw * (.5 + var(--g) * .5))) rotate(calc(-1 * var(--ang) - var(--p) * 120deg)); }
 }
 </style>

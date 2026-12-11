@@ -29,7 +29,8 @@ app/
   content/site.ts         all copy and the official terms
   assets/css/main.css     tokens, fonts, glass, motion
   components/sections/    one component per section
-  components/brand/       decorative colour field
+  components/brand/       logo, Android phone frame, concept screens, colour field
+  brand/logo.json         GOFLEEKS mark and wordmark geometry, copied from the app
 public/                   fonts (SIL OFL 1.1, licences included), icons, share image
 scripts/                  static preview server, image generator
 tests/e2e/                Playwright tests
@@ -45,6 +46,14 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | empty | Public origin, used for the canonical URL and an absolute share image |
 | `NUXT_PUBLIC_INDEXABLE` | `false` | Pages carry `noindex, nofollow` until launch |
+
+## Logo
+
+The mark and the GOFLEEKS wordmark are the ones the Android app draws. `app/brand/logo.json` is copied from `apps/mobile/src/brand/logoGeometry.ts` in `Zarin-limited/gofleeks`; copy it again from there when the app's logo changes, then run `node scripts/make-images.mjs` to redraw the favicons and the share image. The logo is draft v0.1 and still needs the client's approval before launch.
+
+## App screenshots
+
+The two phones show concept screens until real screenshots are added. To use screenshots from the Android app, put the PNGs in `public/screens/` and set `src` under `screens` in `app/content/site.ts`. The caption then changes from "Concept illustration" to "Screenshot from the Gofleeks Android app". Use screenshots from an approved build that show demo or consented content only.
 
 ## Fonts
 

@@ -2,15 +2,11 @@
 import { site } from '~/content/site'
 import type { DriftBlob } from '~/types/drift'
 
-/** Width of the "Go" on Anybody's width axis (50–150). The spelling never changes. */
+/** How wide the "GO" is drawn, 50–150 (%). Only GO stretches; the spelling never changes. */
 const width = ref(100)
+const stretch = computed(() => width.value / 100)
 const interactive = ref(false)
 onMounted(() => { interactive.value = true })
-const letters = 'fleeks'.split('')
-const goStyle = computed(() => ({
-  fontStretch: `${width.value}%`,
-  '--go-narrow': `${((150 - (width.value - 50) * 0.35) / 390) * 100}vw`,
-}))
 
 const blobs: DriftBlob[] = [
   { left: '70%', top: '-8%', size: '460px', color: '#4E8A2E', dx: '-120px', dy: '60px', duration: 17, opacity: .55 },
@@ -21,23 +17,23 @@ const blobs: DriftBlob[] = [
 </script>
 
 <template>
-  <section id="top" class="scene hero" data-scene aria-labelledby="wordmark" style="--len: 230vh">
+  <section id="top" class="scene hero" data-scene aria-labelledby="wordmark" style="--len: 200vh">
     <div class="stage">
       <DriftField :blobs="blobs" />
 
       <div class="mark-wrap moving">
-        <h1 id="wordmark" class="wordmark display" aria-label="Gofleeks">
-          <span class="rise" aria-hidden="true"><span class="go" :style="goStyle">Go</span></span><span class="rest" aria-hidden="true"><span
-            v-for="(ch, i) in letters"
-            :key="i"
-            class="rise"
-            :style="{ animationDelay: `${90 + i * 70}ms` }"
-          >{{ ch }}</span></span>
+        <!-- The lockup forms the way the app's splash does: the mark arrives in the middle, steps
+             aside, and the wordmark joins it. -->
+        <h1 id="wordmark" class="lockup" aria-label="Gofleeks">
+          <BrandMark class="lock-mark" />
+          <BrandWordmark class="lock-word wide" :stretch="stretch" go-color="var(--bottle)" fleeks-color="var(--leaf)" label="" />
+          <BrandWordmark class="lock-word narrow" layout="stack" :stretch="stretch" go-color="var(--bottle)" fleeks-color="var(--leaf)" label="" />
         </h1>
+        <p class="descriptor settle">{{ site.hero.descriptor }}</p>
         <div class="control glass settle" :data-interactive="interactive || undefined" data-inert-after="0.15">
           <label for="go-width">{{ site.hero.sliderLabel }}</label>
           <input id="go-width" v-model.number="width" type="range" min="50" max="150" step="1" aria-describedby="go-width-help">
-          <p id="go-width-help" class="help">Drag to stretch the Go. Then scroll.</p>
+          <p id="go-width-help" class="help">Drag to stretch the GO. Then scroll.</p>
         </div>
       </div>
 
@@ -60,15 +56,25 @@ const blobs: DriftBlob[] = [
   transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .5));
   transform-origin: 50% 40%; opacity: calc(1 - var(--h) * 1.15);
 }
-.wordmark {
-  font-weight: 900; font-size: min(17vw, 250px); line-height: .86; letter-spacing: -0.04em;
-  white-space: nowrap; text-align: center;
-  /* The clip hides letters while they rise in. Its padding gives the tall f hook, the s and the
-     tight letter-spacing room, and the negative margin keeps the layout where it was. */
-  overflow: hidden; padding: .14em .1em .06em; margin: -.14em -.1em 0;
+.lockup {
+  /* --wm-u: length of 100 units of the logo drawing; the wordmark is 9.92 units long. */
+  --wm-u: min(5.4vw, 80px);
+  --mark-size: calc(var(--wm-u) * 2.3);
+  --gap: calc(var(--wm-u) * .45);
+  display: flex; align-items: center; gap: var(--gap); margin: 0; color: var(--bottle);
 }
-.go { display: inline-block; transition: font-stretch 120ms linear; }
-.rest { font-stretch: 60%; }
+.lock-word.narrow { display: none; }
+/* Like the app's splash: the mark lands centred and large, then steps aside for the wordmark. */
+.lock-mark { animation: mark-step 1500ms var(--ease-out) both; }
+@keyframes mark-step {
+  0% { opacity: 0; transform: translateX(calc((var(--wm-u) * 9.92 + var(--gap)) / 2)) scale(.6); }
+  30% { opacity: 1; transform: translateX(calc((var(--wm-u) * 9.92 + var(--gap)) / 2)) scale(1.25); }
+  100% { opacity: 1; transform: none; }
+}
+.lock-word :deep(.word) { animation: word-join 900ms var(--ease-out) both; animation-delay: 620ms; }
+.lock-word :deep(.word.fleeks) { animation-delay: 760ms; }
+@keyframes word-join { from { opacity: 0; transform: translateX(18px); filter: blur(10px); } }
+.descriptor { font-weight: 600; font-size: clamp(17px, 1.4vw, 22px); text-align: center; animation-delay: 900ms; }
 .control {
   width: min(460px, 100%); padding: 22px 26px; border-radius: 28px; display: flex; flex-direction: column; gap: 6px;
   opacity: calc(1 - var(--h) * 2.2);
@@ -95,10 +101,20 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 :root:not(.scenes-on) .control { opacity: 1; }
 
 @media (max-width: 719px) {
-  .mark-wrap { justify-content: center; padding-top: 88px; transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
-  .wordmark { display: flex; flex-direction: column; line-height: .82; }
-  .go { font-size: var(--go-narrow); }
-  .rest { font-size: 30vw; font-stretch: 58%; }
+  .mark-wrap { justify-content: center; gap: 18px; padding-top: 84px; transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
+  .lockup { --wm-u: min(13.6vw, 96px); --mark-size: calc(var(--wm-u) * 1.15); flex-direction: column; gap: 10px; }
+  .lock-word.wide { display: none; }
+  .lock-word.narrow { display: inline-flex; }
+  .lock-mark { animation-name: mark-drop; }
+  @keyframes mark-drop {
+    0% { opacity: 0; transform: translateY(14vh) scale(.6); }
+    30% { opacity: 1; transform: translateY(14vh) scale(1.6); }
+    100% { opacity: 1; transform: none; }
+  }
+  .descriptor { font-size: 16px; }
   .statement { font-size: 13vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock-mark, .lock-word :deep(.word) { animation: none; }
 }
 </style>

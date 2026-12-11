@@ -3,6 +3,7 @@ import { site } from '~/content/site'
 import type { DriftBlob } from '~/types/drift'
 
 const [first, second] = site.fleekers.bubbles
+const shot = site.screens.fleekers
 const blobs: DriftBlob[] = [
   { left: '56%', top: '6%', size: '480px', color: '#A9D3F2', dx: '-100px', dy: '120px', duration: 16, opacity: .45 },
   { left: '76%', top: '50%', size: '420px', color: '#E2A8DC', dx: '-160px', dy: '-40px', duration: 19, opacity: .45 },
@@ -10,7 +11,7 @@ const blobs: DriftBlob[] = [
 </script>
 
 <template>
-  <section id="fleekers" class="scene fleekers" data-scene data-land="0.32" aria-labelledby="fleekers-title" style="--len: 260vh">
+  <section id="fleekers" class="scene fleekers" data-scene data-land="0.32" aria-labelledby="fleekers-title" style="--len: 220vh">
     <div class="stage">
       <div class="panel">
         <DriftField :blobs="blobs" />
@@ -20,10 +21,10 @@ const blobs: DriftBlob[] = [
             <p class="line">{{ site.fleekers.line }}</p>
           </div>
           <figure class="device moving">
-            <ConceptPhone>
+            <ConceptPhone :src="shot.src || undefined" :alt="shot.alt">
               <ConceptChat :first="first" :second="second" />
             </ConceptPhone>
-            <figcaption>{{ site.hero.concept }}</figcaption>
+            <figcaption>{{ shot.src ? site.screens.caption : site.hero.concept }}</figcaption>
           </figure>
         </div>
       </div>
@@ -34,7 +35,7 @@ const blobs: DriftBlob[] = [
 <style scoped>
 .fleekers {
   --open: clamp(0, calc(var(--p) / .3), 1);
-  --close: clamp(0, calc((var(--p) - .84) / .16), 1);
+  --close: clamp(0, calc((var(--p) - .88) / .12), 1);
   --o: calc(var(--open) - var(--close));
   --b1: clamp(0, calc((var(--p) - .3) / .12), 1);
   --ty: clamp(0, calc((var(--p) - .45) / .08), 1);
@@ -54,7 +55,7 @@ const blobs: DriftBlob[] = [
 .title { color: var(--lemon); font-weight: 900; font-stretch: 80%; font-size: clamp(64px, 8vw, 120px); line-height: .9; }
 .line { margin-top: 16px; font-size: clamp(17px, 1.3vw, 21px); max-width: 22em; }
 .device {
-  grid-column: 8 / span 4; justify-self: center; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  grid-column: 8 / span 4; justify-self: center; margin: 0; --status-ink: var(--pale); display: flex; flex-direction: column; align-items: center; gap: 10px;
   opacity: calc(1 - var(--close) * 1.5);
   transform: translateY(calc((1 - var(--open)) * 40vh)) rotate(calc((1 - var(--open)) * 8deg));
 }
@@ -67,6 +68,6 @@ figcaption { font-size: 13px; font-weight: 600; opacity: .7; }
   .inner { display: flex; flex-direction: column; justify-content: center; gap: 36px; }
   .inner { padding-top: 84px; gap: 20px; }
   .title { font-size: 56px; }
-  .device { --phone-w: min(50vw, 210px); }
+  .device { --phone-w: min(50vw, 210px, calc((100svh - 330px) * .46)); }
 }
 </style>

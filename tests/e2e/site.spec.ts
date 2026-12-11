@@ -49,10 +49,11 @@ test('the Go slider works from the keyboard and keeps the spelling', async ({ pa
   await page.locator('[data-interactive]').waitFor()
   const slider = page.getByLabel('How loud is your Go?')
   await slider.focus()
-  const go = page.locator('.go')
   for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight')
   await expect(slider).toHaveValue('120')
-  await expect.poll(() => go.evaluate(el => getComputedStyle(el).fontStretch)).toBe('120%')
+  // Only the GO is drawn wider; FLEEKS and the spelling stay the same.
+  await expect.poll(() => page.locator('#wordmark [data-stretch]').evaluateAll(els => els.map(e => e.getAttribute('data-stretch'))))
+    .toEqual(['1.2', '1.2'])
   await expect(page.locator('h1')).toHaveAttribute('aria-label', 'Gofleeks')
 })
 
@@ -206,7 +207,7 @@ for (const [href, selector] of [['#fleeks', '#fleeks .copy.one'], ['#fleekers', 
     await page.goto('/')
     await page.locator('[data-interactive]').waitFor()
     const link = page.locator(`header a[href="${href}"]`)
-    test.skip(!(await link.isVisible()), 'section links show on wide screens only')
+    await expect(link).toBeVisible()
     await link.click()
     await expect(page).toHaveURL(new RegExp(`${href}$`))
     await expect.poll(
@@ -238,4 +239,61 @@ test('the faded-out Go slider leaves the tab order, and comes back', async ({ pa
   await expect(control).toHaveJSProperty('inert', true)
   await scrollHero(0)
   await expect(control).toHaveJSProperty('inert', false)
+})
+
+test('the logo is the app\'s GOFLEEKS mark and wordmark, in the hero, header and footer', async ({ page }) => {
+  await page.goto('/')
+  const hero = page.locator('#wordmark')
+  // Drawn from the app's logo geometry, not typed text in a web font.
+  await expect(hero.locator('.brand-mark')).toBeVisible()
+  await expect(hero.locator('[data-stretch]:visible')).toHaveCount(1)
+  expect((await hero.innerText()).trim()).toBe('')
+  const home = page.locator('header a[href="#top"]')
+  await expect(home).toHaveAccessibleName('Gofleeks, back to the top')
+  await expect(home.locator('.brand-mark')).toBeVisible()
+  await expect(page.locator('footer').getByRole('img', { name: 'Gofleeks' })).toBeVisible()
+  await expect(page.locator('footer')).toContainText(`© ${new Date().getFullYear()} ZARAIN LIMITED`)
+})
+
+test('the hero says what Gofleeks is before any scrolling', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('A new social app. Coming soon to Android.')).toBeInViewport()
+})
+
+test('pinned scenes are on from the first paint, before the app loads', async ({ page }) => {
+  await page.route('**/_nuxt/**', route => route.abort())
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveClass(/scenes-on/)
+})
+
+test('Gofleekers ring: the glyphs stay upright while the ring turns', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  await page.locator('#gofleekers').evaluate((el) => {
+    document.documentElement.style.scrollBehavior = 'auto'
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * 0.6)
+  })
+  await page.waitForTimeout(1200)
+  const angles = await page.locator('#gofleekers .dot').evaluateAll(els => els.map((e) => {
+    // Sum the rotation of the dot and the ring it sits in.
+    const turn = (m: string) => (m === 'none' ? 0 : Math.atan2(new DOMMatrix(m).b, new DOMMatrix(m).a) * 180 / Math.PI)
+    return turn(getComputedStyle(e).transform) + turn(getComputedStyle(e.parentElement!).transform)
+  }))
+  for (const a of angles) expect(Math.abs(((a + 540) % 360) - 180)).toBeLessThan(1)
+})
+
+test('both phones fit on screen below the header', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const vh = await page.evaluate(() => window.innerHeight)
+  for (const [scene, share] of [['#fleeks', 0.2], ['#fleekers', 0.5]] as const) {
+    await page.locator(scene).evaluate((el, f) => {
+      document.documentElement.style.scrollBehavior = 'auto'
+      window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + (el.offsetHeight - window.innerHeight) * f)
+    }, share)
+    await page.waitForTimeout(900)
+    const box = (await page.locator(`${scene} .phone`).boundingBox())!
+    expect(box.height, scene).toBeLessThanOrEqual(vh - 80)
+    expect(box.y, `${scene} top`).toBeGreaterThanOrEqual(60)
+  }
 })
