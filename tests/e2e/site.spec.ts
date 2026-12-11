@@ -297,3 +297,23 @@ test('both phones fit on screen below the header', async ({ page }) => {
     expect(box.y, `${scene} top`).toBeGreaterThanOrEqual(60)
   }
 })
+
+test('security headers are sent and the page breaks none of its own Content-Security-Policy rules', async ({ page }) => {
+  const violations: string[] = []
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()) })
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      ;(window as unknown as { __csp: string[] }).__csp ??= []
+      ;(window as unknown as { __csp: string[] }).__csp.push(`${e.violatedDirective} ${e.blockedURI}`)
+    })
+  })
+  const res = await page.goto('/')
+  const headers = res!.headers()
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(headers['x-content-type-options']).toBe('nosniff')
+  expect(headers['x-frame-options']).toBe('DENY')
+  await page.mouse.wheel(0, 4000)
+  await page.waitForTimeout(500)
+  const fromPage = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])
+  expect([...violations, ...fromPage]).toEqual([])
+})
