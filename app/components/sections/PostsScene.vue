@@ -16,7 +16,7 @@ const tiles = makeTiles(COLS * ROWS).map((t, i) => {
 </script>
 
 <template>
-  <section id="fleeks" class="scene posts" data-scene aria-label="Fleeks and Fleekin" style="--len: 320vh">
+  <section id="fleeks" class="scene posts" data-scene data-land="0.26" aria-label="Fleeks and Fleekin" style="--len: 320vh">
     <div class="stage">
       <div class="wall" aria-hidden="true">
         <div

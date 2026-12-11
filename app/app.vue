@@ -3,7 +3,8 @@ import { site } from '~/content/site'
 
 const config = useRuntimeConfig()
 const siteUrl = config.public.siteUrl.replace(/\/$/, '')
-const ogImage = siteUrl ? `${siteUrl}/og-image.png` : '/og-image.png'
+const shareBase = siteUrl || config.public.shareBaseUrl.replace(/\/$/, '')
+const ogImage = shareBase ? `${shareBase}/og-image.png` : '/og-image.png'
 
 useSeoMeta({
   title: site.seo.title,

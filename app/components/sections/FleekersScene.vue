@@ -10,7 +10,7 @@ const blobs: DriftBlob[] = [
 </script>
 
 <template>
-  <section id="fleekers" class="scene fleekers" data-scene aria-labelledby="fleekers-title" style="--len: 260vh">
+  <section id="fleekers" class="scene fleekers" data-scene data-land="0.32" aria-labelledby="fleekers-title" style="--len: 260vh">
     <div class="stage">
       <div class="panel">
         <DriftField :blobs="blobs" />

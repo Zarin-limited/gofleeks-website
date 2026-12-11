@@ -34,7 +34,7 @@ const blobs: DriftBlob[] = [
             :style="{ animationDelay: `${90 + i * 70}ms` }"
           >{{ ch }}</span></span>
         </h1>
-        <div class="control glass settle" :data-interactive="interactive || undefined">
+        <div class="control glass settle" :data-interactive="interactive || undefined" data-inert-after="0.15">
           <label for="go-width">{{ site.hero.sliderLabel }}</label>
           <input id="go-width" v-model.number="width" type="range" min="50" max="150" step="1" aria-describedby="go-width-help">
           <p id="go-width-help" class="help">Drag to stretch the Go. Then scroll.</p>
@@ -62,7 +62,10 @@ const blobs: DriftBlob[] = [
 }
 .wordmark {
   font-weight: 900; font-size: min(17vw, 250px); line-height: .86; letter-spacing: -0.04em;
-  white-space: nowrap; overflow: hidden; padding-bottom: .06em; text-align: center;
+  white-space: nowrap; text-align: center;
+  /* The clip hides letters while they rise in. Its padding gives the tall f hook, the s and the
+     tight letter-spacing room, and the negative margin keeps the layout where it was. */
+  overflow: hidden; padding: .14em .1em .06em; margin: -.14em -.1em 0;
 }
 .go { display: inline-block; transition: font-stretch 120ms linear; }
 .rest { font-stretch: 60%; }

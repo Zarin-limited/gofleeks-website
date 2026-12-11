@@ -16,7 +16,7 @@ defineProps<{ blobs: DriftBlob[] }>()
         top: b.top,
         width: b.size,
         height: b.size,
-        '--c': b.color,
+        '--blob-color': b.color,
         '--dx': b.dx,
         '--dy': b.dy,
         '--dur': `${b.duration ?? 16}s`,

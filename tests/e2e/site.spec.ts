@@ -192,3 +192,50 @@ test('the colour field behind the glass keeps drifting', async ({ page }) => {
   expect(durations.length).toBeGreaterThan(0)
   for (const d of durations) expect(parseFloat(d), d).toBeGreaterThan(5)
 })
+
+test('the colour field actually paints its colours', async ({ page }) => {
+  await page.goto('/')
+  const backgrounds = await page.locator('.blob').evaluateAll(els => els.map(e => getComputedStyle(e).backgroundImage))
+  expect(backgrounds.length).toBeGreaterThan(0)
+  // An invalid colour variable drops the whole gradient, which computes to "none".
+  for (const b of backgrounds) expect(b).toMatch(/radial-gradient\(.*rgb/)
+})
+
+for (const [href, selector] of [['#fleeks', '#fleeks .copy.one'], ['#fleekers', '#fleekers .copy']] as const) {
+  test(`the ${href} nav link lands on the scene's content, not a blank frame`, async ({ page }) => {
+    await page.goto('/')
+    await page.locator('[data-interactive]').waitFor()
+    const link = page.locator(`header a[href="${href}"]`)
+    test.skip(!(await link.isVisible()), 'section links show on wide screens only')
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`${href}$`))
+    await expect.poll(
+      () => page.locator(selector).evaluate(el => Number(getComputedStyle(el).opacity)),
+      { timeout: 5000 },
+    ).toBeGreaterThan(0.9)
+  })
+}
+
+test('opening the page at #fleekers starts on the scene content', async ({ page }) => {
+  await page.goto('/#fleekers')
+  await page.locator('[data-interactive]').waitFor()
+  await expect.poll(
+    () => page.locator('#fleekers .copy').evaluate(el => Number(getComputedStyle(el).opacity)),
+    { timeout: 5000 },
+  ).toBeGreaterThan(0.9)
+})
+
+test('the faded-out Go slider leaves the tab order, and comes back', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const control = page.locator('#top .control')
+  await expect(control).not.toHaveJSProperty('inert', true)
+  const scrollHero = (share: number) => page.locator('#top').evaluate((el, f) => {
+    document.documentElement.style.scrollBehavior = 'auto'
+    window.scrollTo(0, (el.offsetHeight - window.innerHeight) * f)
+  }, share)
+  await scrollHero(0.5)
+  await expect(control).toHaveJSProperty('inert', true)
+  await scrollHero(0)
+  await expect(control).toHaveJSProperty('inert', false)
+})
