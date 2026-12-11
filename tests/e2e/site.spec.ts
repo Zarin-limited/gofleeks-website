@@ -251,8 +251,8 @@ test('the logo is the app\'s GOFLEEKS mark and wordmark, in the hero, header and
   const home = page.locator('header a[href="#top"]')
   await expect(home).toHaveAccessibleName('Gofleeks, back to the top')
   await expect(home.locator('.brand-mark')).toBeVisible()
-  await expect(page.locator('footer').getByRole('img', { name: 'Gofleeks' })).toBeVisible()
-  await expect(page.locator('footer')).toContainText(`© ${new Date().getFullYear()} ZARAIN LIMITED`)
+  await expect(page.locator('footer.footer').getByRole('img', { name: 'Gofleeks' })).toBeVisible()
+  await expect(page.locator('footer.footer')).toContainText(`© ${new Date().getFullYear()} ZARAIN LIMITED`)
 })
 
 test('the hero says what Gofleeks is before any scrolling', async ({ page }) => {
