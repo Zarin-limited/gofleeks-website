@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { site } from '~/content/site'
 
+const shot = site.screens.fleekin
 const COLS = 8
 const ROWS = 5
 const tiles = makeTiles(COLS * ROWS).map((t, i) => {
@@ -16,7 +17,7 @@ const tiles = makeTiles(COLS * ROWS).map((t, i) => {
 </script>
 
 <template>
-  <section id="fleeks" class="scene posts" data-scene data-land="0.26" aria-label="Fleeks and Fleekin" style="--len: 320vh">
+  <section id="fleeks" class="scene posts" data-scene data-land="0.26" aria-label="Fleeks and Fleekin" style="--len: 280vh">
     <div class="stage">
       <div class="wall" aria-hidden="true">
         <div
@@ -31,10 +32,10 @@ const tiles = makeTiles(COLS * ROWS).map((t, i) => {
       </div>
 
       <figure class="device moving">
-        <ConceptPhone>
+        <ConceptPhone :src="shot.src || undefined" :alt="shot.alt">
           <ConceptFeed />
         </ConceptPhone>
-        <figcaption>{{ site.hero.concept }}</figcaption>
+        <figcaption>{{ shot.src ? site.screens.caption : site.hero.concept }}</figcaption>
       </figure>
 
       <div class="copy one moving">
@@ -52,7 +53,7 @@ const tiles = makeTiles(COLS * ROWS).map((t, i) => {
 
 <style scoped>
 .posts {
-  --a: clamp(0, calc(var(--p) / .22), 1);                 /* phone and first copy in */
+  --a: clamp(0, calc(.3 + var(--p) / .25), 1);           /* phone and first copy in; already on the way at the top, so no empty frame */
   --b: clamp(0, calc((var(--p) - .3) / .45), 1);          /* phone out, wall out */
   --c: clamp(0, calc((var(--p) - .62) / .2), 1);          /* second copy in */
 }
@@ -102,7 +103,7 @@ figcaption { font-size: 13px; font-weight: 600; opacity: .8; }
 :root:not(.scenes-on) .tile { --t: .55; }
 
 @media (max-width: 719px) {
-  .device { --phone-w: min(44vw, 190px); top: 36%; }
+  .device { --phone-w: min(44vw, 190px, calc((100svh - 380px) * .46)); top: 36%; }
   .one { left: var(--gutter); right: var(--gutter); top: auto; bottom: 7vh; transform: translateY(calc((1 - var(--a)) * 60px)); text-align: center; max-width: none; }
   .detail { margin-inline: auto; font-size: 15px; }
   .tile { width: 15vw; margin: -7.5vw 0 0 -7.5vw; }

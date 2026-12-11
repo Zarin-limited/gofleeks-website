@@ -35,6 +35,12 @@ export default defineNuxtConfig({
         { rel: 'preload', href: '/fonts/familjen-grotesk-latin-var.woff2', as: 'font', type: 'font/woff2', crossorigin: '' },
       ],
       meta: [{ name: 'theme-color', content: '#D6F23A' }],
+      // Turn the pinned scenes on before the first paint, not after the app loads, so the page
+      // doesn't flash its static layout first. Same test as app/plugins/scenes.client.ts.
+      script: [{
+        tagPosition: 'head',
+        innerHTML: "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('scenes-on')",
+      }],
     },
   },
   nitro: {
