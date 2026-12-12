@@ -13,12 +13,15 @@ export default defineNuxtConfig({
   components: [{ path: '~/components', pathPrefix: false }],
   devtools: { enabled: false },
   runtimeConfig: {
-    // Server-only, set in Vercel. With no API key the form says the waitlist isn't open yet.
+    // Server-only, set where the site is hosted. With no SMTP login the form says the waitlist
+    // isn't open yet.
     waitlist: {
-      resendApiKey: '', // NUXT_WAITLIST_RESEND_API_KEY
-      resendSegmentId: '', // NUXT_WAITLIST_RESEND_SEGMENT_ID (optional)
-      notifyEmail: '', // NUXT_WAITLIST_NOTIFY_EMAIL (optional): inbox told about each new signup
-      fromEmail: '', // NUXT_WAITLIST_FROM_EMAIL (optional): sender on a domain verified in Resend
+      smtpHost: '', // NUXT_WAITLIST_SMTP_HOST, default smtp.gmail.com
+      smtpPort: '', // NUXT_WAITLIST_SMTP_PORT, default 465
+      smtpUser: '', // NUXT_WAITLIST_SMTP_USER
+      smtpPass: '', // NUXT_WAITLIST_SMTP_PASS (a Gmail app password for Gmail)
+      fromEmail: '', // NUXT_WAITLIST_FROM_EMAIL, default the SMTP user
+      notifyEmail: '', // NUXT_WAITLIST_NOTIFY_EMAIL: the inbox that receives each signup
     },
     public: {
       // Set NUXT_PUBLIC_SITE_URL only once the owner confirms the public domain.

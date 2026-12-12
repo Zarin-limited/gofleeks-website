@@ -47,14 +47,18 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | empty | Public origin, used for the canonical URL and an absolute share image |
 | `NUXT_PUBLIC_INDEXABLE` | `false` | Pages carry `noindex, nofollow` until launch |
-| `NUXT_WAITLIST_RESEND_API_KEY` | empty | Resend API key. Without it the waitlist form says the list isn't open yet |
-| `NUXT_WAITLIST_RESEND_SEGMENT_ID` | empty | Optional Resend segment that signups are added to |
-| `NUXT_WAITLIST_NOTIFY_EMAIL` | empty | Optional inbox that gets an email for each new signup |
-| `NUXT_WAITLIST_FROM_EMAIL` | `onboarding@resend.dev` | Sender for that email. Resend only delivers from its test sender to the Resend account's own address, so use an address on a domain verified in Resend |
+| `NUXT_WAITLIST_SMTP_USER` | empty | SMTP login. Without it the waitlist form says the list isn't open yet |
+| `NUXT_WAITLIST_SMTP_PASS` | empty | SMTP password. For Gmail, an app password (needs 2-Step Verification) |
+| `NUXT_WAITLIST_NOTIFY_EMAIL` | empty | Inbox that receives one email per signup |
+| `NUXT_WAITLIST_SMTP_HOST` | `smtp.gmail.com` | SMTP server |
+| `NUXT_WAITLIST_SMTP_PORT` | `465` | `465` (TLS) or `587` (STARTTLS) |
+| `NUXT_WAITLIST_FROM_EMAIL` | the SMTP user | Sender address |
 
 ## Waitlist
 
-`server/api/waitlist.post.ts` takes `{ email }` from the form in the launch section and saves it as a Resend contact, so the list lives in Resend (Audience) and can later get a launch broadcast. An address already on the list gets the same success message. Spam checks: a hidden honeypot field, a minimum time to fill the form, same-origin requests only, and a per-address rate limit. The route needs a server, so deploy with `pnpm build` (Vercel's default for Nuxt); `pnpm generate` output has the form but no endpoint.
+`server/api/waitlist.post.ts` takes `{ email }` from the form in the launch section and emails it to `NUXT_WAITLIST_NOTIFY_EMAIL` with Nodemailer. The inbox is the list: each email's subject is `Gofleeks waitlist: <address>`. Nothing is stored on the server, so someone who signs up twice sends two emails. Spam checks: a hidden honeypot field, a minimum time to fill the form, same-origin requests only, and a per-address rate limit.
+
+The route needs a Node server, so deploy with `pnpm build` (Vercel's default for Nuxt); `pnpm generate` output has the form but no endpoint. Render's free web services block outgoing SMTP ports (25, 465, 587), so on Render the form needs a paid instance, or a host that allows SMTP such as Vercel.
 
 ## Logo
 

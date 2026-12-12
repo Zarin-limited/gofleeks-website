@@ -1,10 +1,11 @@
+import nodemailer from 'nodemailer'
 import { checkSubmission, rateLimited, type WaitlistInput } from '../utils/waitlist'
 
-// Adds an address to the Gofleeks waitlist. Signups are kept as Resend contacts (deduplicated by
-// email), optionally in a segment, and each new signup can be emailed to the business inbox.
-// Nothing is stored here: no IP addresses are kept beyond the in-memory rate-limit window.
+// Adds an address to the Gofleeks waitlist by emailing it to the business inbox over SMTP
+// (Nodemailer). The inbox is the list: nothing is stored here, and no IP addresses are kept beyond
+// the in-memory rate-limit window. Gmail with an app password is the default; any SMTP relay works.
 
-const RESEND = 'https://api.resend.com'
+let transport: ReturnType<typeof nodemailer.createTransport> | undefined
 
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
@@ -33,42 +34,34 @@ export default defineEventHandler(async (event) => {
   if (!check.ok) throw createError({ statusCode: 422, statusMessage: 'Please enter a valid email address.' })
 
   const { waitlist } = useRuntimeConfig(event)
-  if (!waitlist.resendApiKey) {
+  if (!waitlist.smtpUser || !waitlist.smtpPass || !waitlist.notifyEmail) {
     throw createError({ statusCode: 503, statusMessage: 'The waitlist is not open yet. Please try again soon.' })
   }
-  const headers = { 'Authorization': `Bearer ${waitlist.resendApiKey}`, 'Content-Type': 'application/json' }
 
-  const res = await fetch(`${RESEND}/contacts`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      email: check.email,
-      unsubscribed: false,
-      ...(waitlist.resendSegmentId ? { segments: [{ id: waitlist.resendSegmentId }] } : {}),
-    }),
+  const port = Number(waitlist.smtpPort) || 465
+  transport ??= nodemailer.createTransport({
+    host: waitlist.smtpHost || 'smtp.gmail.com',
+    port,
+    secure: port === 465, // 465 is TLS from the start; 587 upgrades with STARTTLS
+    requireTLS: port !== 465,
+    auth: { user: waitlist.smtpUser, pass: waitlist.smtpPass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
   })
 
-  // An address that is already on the list gets the same success message, so the form can't be
-  // used to find out who has signed up.
-  const duplicate = res.status === 409 || (!res.ok && /already exist/i.test(await res.clone().text()))
-  if (!res.ok && !duplicate) {
-    console.error('waitlist: Resend contacts returned', res.status)
-    throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
+  try {
+    await transport.sendMail({
+      from: waitlist.fromEmail || `Gofleeks waitlist <${waitlist.smtpUser}>`,
+      to: waitlist.notifyEmail,
+      // The subject carries the address, so the inbox can be searched and sorted as the list.
+      subject: `Gofleeks waitlist: ${check.email}`,
+      text: `${check.email} joined the Gofleeks waitlist on ${new Date().toISOString()}.`,
+    })
   }
-
-  if (!duplicate && waitlist.notifyEmail) {
-    // Best effort: a failed notification never fails the signup, because the contact is saved.
-    await fetch(`${RESEND}/emails`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        from: waitlist.fromEmail || 'Gofleeks waitlist <onboarding@resend.dev>',
-        to: [waitlist.notifyEmail],
-        subject: 'New Gofleeks waitlist signup',
-        text: `${check.email} joined the Gofleeks waitlist on ${new Date().toISOString()}.`,
-      }),
-    }).then(r => r.ok || console.error('waitlist: notify email returned', r.status))
-      .catch(() => console.error('waitlist: notify email failed'))
+  catch (err) {
+    console.error('waitlist: SMTP send failed', (err as { code?: string }).code ?? 'unknown')
+    throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
   }
 
   return { ok: true }
