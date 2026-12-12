@@ -1,4 +1,5 @@
-// Static, prerendered one-page site. No runtime backend, analytics or third-party scripts.
+// Prerendered one-page site with one server route, the waitlist signup (server/api/waitlist.post.ts).
+// No analytics or third-party scripts.
 
 // Read through globalThis because this project doesn't include Node's type definitions.
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
@@ -12,6 +13,13 @@ export default defineNuxtConfig({
   components: [{ path: '~/components', pathPrefix: false }],
   devtools: { enabled: false },
   runtimeConfig: {
+    // Server-only, set in Vercel. With no API key the form says the waitlist isn't open yet.
+    waitlist: {
+      resendApiKey: '', // NUXT_WAITLIST_RESEND_API_KEY
+      resendSegmentId: '', // NUXT_WAITLIST_RESEND_SEGMENT_ID (optional)
+      notifyEmail: '', // NUXT_WAITLIST_NOTIFY_EMAIL (optional): inbox told about each new signup
+      fromEmail: '', // NUXT_WAITLIST_FROM_EMAIL (optional): sender on a domain verified in Resend
+    },
     public: {
       // Set NUXT_PUBLIC_SITE_URL only once the owner confirms the public domain.
       siteUrl: '',

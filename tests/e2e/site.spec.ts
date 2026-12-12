@@ -317,3 +317,34 @@ test('security headers are sent and the page breaks none of its own Content-Secu
   const fromPage = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? [])
   expect([...violations, ...fromPage]).toEqual([])
 })
+
+test('waitlist: checks the address, sends it, then confirms', async ({ page }) => {
+  const sent: unknown[] = []
+  await page.route('**/api/waitlist', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ json: { ok: true } })
+  })
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const input = page.getByLabel('Email address')
+  await input.scrollIntoViewIfNeeded()
+  await input.fill('not-an-email')
+  await page.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Please enter a valid email address.')
+  expect(sent).toHaveLength(0)
+  await input.fill('fan@example.com')
+  await page.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('You are on the list.')
+  expect(sent).toEqual([expect.objectContaining({ email: 'fan@example.com', website: '' })])
+})
+
+test('waitlist: shows the server message when the list is not open yet', async ({ page }) => {
+  await page.route('**/api/waitlist', route => route.fulfill({
+    status: 503, json: { statusCode: 503, statusMessage: 'The waitlist is not open yet. Please try again soon.' },
+  }))
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  await page.getByLabel('Email address').fill('fan@example.com')
+  await page.getByRole('button', { name: 'Join', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('The waitlist is not open yet. Please try again soon.')
+})

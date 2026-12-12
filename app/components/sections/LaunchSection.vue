@@ -12,7 +12,10 @@ const blobs: DriftBlob[] = [
     <DriftField :blobs="blobs" />
     <div class="wrap grid inner">
       <h2 id="launch-title" class="display title reveal">{{ site.launch.heading }}</h2>
-      <p class="note glass-dark reveal">{{ site.launch.body }}</p>
+      <div class="side">
+        <p class="note glass-dark reveal">{{ site.launch.body }}</p>
+        <WaitlistForm />
+      </div>
     </div>
   </section>
 </template>
@@ -21,8 +24,10 @@ const blobs: DriftBlob[] = [
 .launch { position: relative; overflow: hidden; }
 .inner { position: relative; padding-block: clamp(88px, 10vw, 150px); align-items: end; }
 .title { grid-column: 1 / span 7; color: var(--lemon); font-weight: 900; font-stretch: 70%; font-size: clamp(64px, 9vw, 128px); line-height: .88; }
-.note { grid-column: 8 / span 5; padding: 30px 32px; border-radius: 28px; }
+.side { grid-column: 8 / span 5; display: grid; gap: 16px; }
+.note { padding: 30px 32px; border-radius: 28px; }
 @media (max-width: 719px) {
-  .note { margin-top: 28px; padding: 22px; border-radius: 24px; }
+  .side { grid-column: 1 / -1; margin-top: 28px; }
+  .note { padding: 22px; border-radius: 24px; }
 }
 </style>

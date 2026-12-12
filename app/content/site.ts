@@ -36,4 +36,15 @@ export const site = {
     caption: 'Screenshot from the Gofleeks Android app.',
   },
   launch: { heading: 'Soon. On Android.', body: 'No download and no launch date yet. For adults 18 and over.' },
+  waitlist: {
+    heading: 'Join the waitlist',
+    label: 'Email address',
+    placeholder: 'you@example.com',
+    button: 'Join',
+    sending: 'Joining…',
+    note: 'We will only email you about the Gofleeks launch. You can unsubscribe at any time.',
+    success: 'You are on the list. We will email you when Gofleeks is ready.',
+    invalid: 'Please enter a valid email address.',
+    error: 'Something went wrong. Please try again.',
+  },
 } as const

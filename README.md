@@ -1,6 +1,6 @@
 # Gofleeks pre-launch website
 
-The one-page website introducing **Gofleeks**, a social app from ZARAIN LIMITED that is coming soon to Android. The site is static, built with Nuxt 4, Vue 3 and TypeScript, and has no backend, analytics or third-party scripts.
+The one-page website introducing **Gofleeks**, a social app from ZARAIN LIMITED that is coming soon to Android. The page is prerendered with Nuxt 4, Vue 3 and TypeScript. Its one server route is the waitlist signup. There are no analytics or third-party scripts.
 
 ## Requirements
 
@@ -32,6 +32,7 @@ app/
   components/brand/       logo, Android phone frame, concept screens, colour field
   brand/logo.json         GOFLEEKS mark and wordmark geometry, copied from the app
 public/                   fonts (SIL OFL 1.1, licences included), icons, share image
+server/api/                waitlist signup route
 scripts/                  static preview server, image generator
 tests/e2e/                Playwright tests
 ```
@@ -46,6 +47,14 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | empty | Public origin, used for the canonical URL and an absolute share image |
 | `NUXT_PUBLIC_INDEXABLE` | `false` | Pages carry `noindex, nofollow` until launch |
+| `NUXT_WAITLIST_RESEND_API_KEY` | empty | Resend API key. Without it the waitlist form says the list isn't open yet |
+| `NUXT_WAITLIST_RESEND_SEGMENT_ID` | empty | Optional Resend segment that signups are added to |
+| `NUXT_WAITLIST_NOTIFY_EMAIL` | empty | Optional inbox that gets an email for each new signup |
+| `NUXT_WAITLIST_FROM_EMAIL` | `onboarding@resend.dev` | Sender for that email. Resend only delivers from its test sender to the Resend account's own address, so use an address on a domain verified in Resend |
+
+## Waitlist
+
+`server/api/waitlist.post.ts` takes `{ email }` from the form in the launch section and saves it as a Resend contact, so the list lives in Resend (Audience) and can later get a launch broadcast. An address already on the list gets the same success message. Spam checks: a hidden honeypot field, a minimum time to fill the form, same-origin requests only, and a per-address rate limit. The route needs a server, so deploy with `pnpm build` (Vercel's default for Nuxt); `pnpm generate` output has the form but no endpoint.
 
 ## Logo
 
