@@ -1,9 +1,10 @@
 import nodemailer from 'nodemailer'
 import { checkSubmission, rateLimited, type WaitlistInput } from '../utils/waitlist'
 
-// Adds an address to the Gofleeks waitlist by emailing it to the business inbox over SMTP
-// (Nodemailer). The inbox is the list: nothing is stored here, and no IP addresses are kept beyond
-// the in-memory rate-limit window. Gmail with an app password is the default; any SMTP relay works.
+// Adds an address to the Gofleeks waitlist. When the Gofleeks API is configured, the address is
+// saved in its waitlist table (unique per email) and only a new address is emailed to the business
+// inbox over SMTP (Nodemailer). Without the API, the inbox is the list. No IP addresses are kept
+// beyond the in-memory rate-limit window. Gmail with an app password is the default SMTP server.
 
 let transport: ReturnType<typeof nodemailer.createTransport> | undefined
 
@@ -34,8 +35,26 @@ export default defineEventHandler(async (event) => {
   if (!check.ok) throw createError({ statusCode: 422, statusMessage: 'Please enter a valid email address.' })
 
   const { waitlist } = useRuntimeConfig(event)
-  if (!waitlist.smtpUser || !waitlist.smtpPass || !waitlist.notifyEmail) {
+  const canStore = Boolean(waitlist.apiUrl && waitlist.apiToken)
+  const canEmail = Boolean(waitlist.smtpUser && waitlist.smtpPass && waitlist.notifyEmail)
+  if (!canStore && !canEmail) {
     throw createError({ statusCode: 503, statusMessage: 'The waitlist is not open yet. Please try again soon.' })
+  }
+
+  if (canStore) {
+    // Server to server, with the shared token. The API answers whether the address is new.
+    const saved = await $fetch<{ created: boolean }>('/v1/waitlist', {
+      baseURL: waitlist.apiUrl,
+      method: 'POST',
+      headers: { 'x-waitlist-token': waitlist.apiToken },
+      body: { email: check.email, source: 'website' },
+      timeout: 10_000,
+    }).catch((err: { statusCode?: number }) => {
+      console.error('waitlist: API save failed', err.statusCode ?? 'network')
+      throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
+    })
+    // Already on the list: same answer as a new signup, and no second email.
+    if (!saved.created || !canEmail) return { ok: true }
   }
 
   const port = Number(waitlist.smtpPort) || 465
@@ -61,7 +80,8 @@ export default defineEventHandler(async (event) => {
   }
   catch (err) {
     console.error('waitlist: SMTP send failed', (err as { code?: string }).code ?? 'unknown')
-    throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
+    // When the API saved it, the signup is kept and only the alert is lost.
+    if (!canStore) throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
   }
 
   return { ok: true }

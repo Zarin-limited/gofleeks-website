@@ -13,9 +13,11 @@ export default defineNuxtConfig({
   components: [{ path: '~/components', pathPrefix: false }],
   devtools: { enabled: false },
   runtimeConfig: {
-    // Server-only, set where the site is hosted. With no SMTP login the form says the waitlist
-    // isn't open yet.
+    // Server-only, set where the site is hosted. With neither the API nor an SMTP login set, the
+    // form says the waitlist isn't open yet.
     waitlist: {
+      apiUrl: '', // NUXT_WAITLIST_API_URL: Gofleeks API origin; signups are saved there, one per email
+      apiToken: '', // NUXT_WAITLIST_API_TOKEN: same value as the API's WAITLIST_TOKEN
       smtpHost: '', // NUXT_WAITLIST_SMTP_HOST, default smtp.gmail.com
       smtpPort: '', // NUXT_WAITLIST_SMTP_PORT, default 465
       smtpUser: '', // NUXT_WAITLIST_SMTP_USER

@@ -47,7 +47,9 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | empty | Public origin, used for the canonical URL and an absolute share image |
 | `NUXT_PUBLIC_INDEXABLE` | `false` | Pages carry `noindex, nofollow` until launch |
-| `NUXT_WAITLIST_SMTP_USER` | empty | SMTP login. Without it the waitlist form says the list isn't open yet |
+| `NUXT_WAITLIST_API_URL` | empty | Gofleeks API origin. Signups are saved in its `waitlist_signups` table, one row per email |
+| `NUXT_WAITLIST_API_TOKEN` | empty | Same value as the API's `WAITLIST_TOKEN` |
+| `NUXT_WAITLIST_SMTP_USER` | empty | SMTP login. With neither the API nor SMTP set, the form says the list isn't open yet |
 | `NUXT_WAITLIST_SMTP_PASS` | empty | SMTP password. For Gmail, an app password (needs 2-Step Verification) |
 | `NUXT_WAITLIST_NOTIFY_EMAIL` | empty | Inbox that receives one email per signup |
 | `NUXT_WAITLIST_SMTP_HOST` | `smtp.gmail.com` | SMTP server |
@@ -56,7 +58,7 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 
 ## Waitlist
 
-`server/api/waitlist.post.ts` takes `{ email }` from the form in the launch section and emails it to `NUXT_WAITLIST_NOTIFY_EMAIL` with Nodemailer. The inbox is the list: each email's subject is `Gofleeks waitlist: <address>`. Nothing is stored on the server, so someone who signs up twice sends two emails. Spam checks: a hidden honeypot field, a minimum time to fill the form, same-origin requests only, and a per-address rate limit.
+`server/api/waitlist.post.ts` takes `{ email }` from the form in the launch section. With the API set, it saves the address through the Gofleeks API (`POST /v1/waitlist` in the identity service, Zarin-limited/gofleeks) and emails `NUXT_WAITLIST_NOTIFY_EMAIL` with Nodemailer only when the address is new; a repeat signup gets the same success message and no email. Without the API, every signup is emailed and the inbox is the list (subject `Gofleeks waitlist: <address>`). Spam checks: a hidden honeypot field, a minimum time to fill the form, same-origin requests only, and a per-address rate limit.
 
 The route needs a Node server, so deploy with `pnpm build` (Vercel's default for Nuxt); `pnpm generate` output has the form but no endpoint. Render's free web services block outgoing SMTP ports (25, 465, 587), so on Render the form needs a paid instance, or a host that allows SMTP such as Vercel.
 
