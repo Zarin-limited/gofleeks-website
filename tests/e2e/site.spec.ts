@@ -3,6 +3,11 @@ import { expect, test } from '@playwright/test'
 const TERMS = ['Fleeks', 'Fleekin', 'Fleekers', 'Gofleekers']
 const WIDTHS = [320, 360, 390, 768, 1024, 1440, 1920]
 
+// The static test server has no API routes; by default there are no events, so no events section.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/events', route => route.fulfill({ json: { items: [] } }))
+})
+
 test('prerendered HTML contains the brand, every official term and the launch status', async ({ request }) => {
   const html = await (await request.get('/')).text()
   expect(html).toContain('Gofleeks')
@@ -347,4 +352,68 @@ test('waitlist: shows the server message when the list is not open yet', async (
   await page.getByLabel('Email address').fill('fan@example.com')
   await page.getByRole('button', { name: 'Join', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('The waitlist is not open yet. Please try again soon.')
+})
+
+const EVENT = {
+  id: '0193a000-0000-7000-8000-000000000001', title: 'Creators meetup', description: 'Meet other Gofleekers.',
+  venue: 'Yaba, Lagos', startsAt: '2027-01-09T15:00:00Z', endsAt: '2027-01-09T18:00:00Z', spotsLeft: 3, full: false,
+}
+
+test('events: no section without events', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  await expect(page.locator('#events')).toHaveCount(0)
+})
+
+test('events: registers a guest and shows the ticket code', async ({ page }) => {
+  const sent: unknown[] = []
+  await page.route('**/api/events', route => route.fulfill({ json: { items: [EVENT] } }))
+  await page.route(`**/api/events/${EVENT.id}/register`, async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ json: { code: 'AB3XYZ', status: 'confirmed', created: true, emailed: true } })
+  })
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const section = page.locator('#events')
+  await expect(section.getByRole('heading', { name: 'Creators meetup' })).toBeVisible()
+  await expect(section).toContainText('16:00–19:00, Lagos time')
+  await expect(section).toContainText('3 spots left')
+  await section.getByRole('button', { name: 'Register' }).click()
+  await section.getByLabel('Your name').fill('Ada Obi')
+  await section.getByLabel('Email address').fill('ada@example.com')
+  await section.getByLabel('Email me Gofleeks news and future events').check()
+  await section.getByRole('button', { name: 'Save my spot' }).click()
+  await expect(section.getByRole('status')).toContainText('AB3XYZ')
+  expect(sent).toEqual([expect.objectContaining({ name: 'Ada Obi', email: 'ada@example.com', updatesOptIn: true, website: '' })])
+})
+
+test('events: a full event offers its waitlist', async ({ page }) => {
+  await page.route('**/api/events', route => route.fulfill({ json: { items: [{ ...EVENT, spotsLeft: 0, full: true }] } }))
+  await page.route(`**/api/events/${EVENT.id}/register`, route => route.fulfill({
+    json: { code: 'CD4WXY', status: 'waitlisted', created: true, emailed: true },
+  }))
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const section = page.locator('#events')
+  await section.getByRole('button', { name: 'Join the waitlist' }).click()
+  await section.getByLabel('Your name').fill('Ada Obi')
+  await section.getByLabel('Email address').fill('ada@example.com')
+  await section.getByRole('button', { name: 'Join the waitlist' }).last().click()
+  await expect(section.getByRole('status')).toContainText('on its waitlist')
+})
+
+test('events: the cancel link asks before it cancels', async ({ page }) => {
+  const sent: unknown[] = []
+  await page.route('**/api/events/cancel', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fulfill({ json: { eventTitle: 'Creators meetup' } })
+  })
+  await page.goto('/?cancel=abcdefghijklmnopqrstuvwx#events')
+  await page.locator('[data-interactive]').waitFor()
+  await expect(page.getByText('Cancel your spot?')).toBeVisible()
+  expect(sent).toHaveLength(0)
+  await page.getByRole('button', { name: 'Yes, cancel my spot' }).click()
+  await expect(page.getByRole('status')).toHaveText('Your spot at Creators meetup is cancelled.')
+  expect(sent).toEqual([{ token: 'abcdefghijklmnopqrstuvwx' }])
+  expect(new URL(page.url()).search).toBe('')
 })

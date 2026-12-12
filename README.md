@@ -62,6 +62,12 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 
 The route needs a Node server, so deploy with `pnpm build` (Vercel's default for Nuxt); `pnpm generate` output has the form but no endpoint. Render's free web services block outgoing SMTP ports (25, 465, 587), so on Render the form needs a paid instance, or a host that allows SMTP such as Vercel.
 
+## Events
+
+An Upcoming events section appears under the launch section when the Gofleeks API has published events; with none it isn't shown. Guests register with a name and email (WhatsApp and an updates box are optional), no account. The API saves the spot first and answers a 6-character ticket code shown on screen, then emails the ticket; a failed email is retried by the API's worker. Registering again with the same email keeps the original spot. When an event is full, sign-ups join its own waitlist, and the cancel link in the ticket email (`/?cancel=…`) asks before it cancels and gives the spot to the next guest. Staff set up events and check guests in on the Events page of the admin tool.
+
+The routes (`server/api/events*.ts`) use the same two settings as the waitlist, `NUXT_WAITLIST_API_URL` and `NUXT_WAITLIST_API_TOKEN`. Ticket emails are sent by the API (its `SMTP_URL`, `MAIL_FROM`, `SITE_PUBLIC_URL`), not by this site.
+
 ## Logo
 
 The mark and the GOFLEEKS wordmark are the ones the Android app draws. `app/brand/logo.json` is copied from `apps/mobile/src/brand/logoGeometry.ts` in `Zarin-limited/gofleeks`; copy it again from there when the app's logo changes, then run `node scripts/make-images.mjs` to redraw the favicons and the share image. The logo is draft v0.1 and still needs the client's approval before launch.

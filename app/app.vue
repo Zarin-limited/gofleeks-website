@@ -36,6 +36,7 @@ useHead({
       <FleekersScene />
       <GofleekersScene />
       <LaunchSection />
+      <EventsSection />
     </main>
     <SiteFooter />
   </div>

@@ -1,0 +1,44 @@
+import { checkRsvp, EVENT_ID_RE, type RsvpInput } from '../../../utils/events'
+import { assertSameOrigin, clientIp, siteApi } from '../../../utils/request'
+import { rateLimited } from '../../../utils/waitlist'
+
+// Free event sign-up. The API saves the spot first and answers the ticket code, then emails it.
+// The visitor's address goes to the API only for its per-device limit; it is not stored.
+export default defineEventHandler(async (event) => {
+  setResponseHeader(event, 'Cache-Control', 'no-store')
+  assertSameOrigin(event)
+  const id = getRouterParam(event, 'id') ?? ''
+  if (!EVENT_ID_RE.test(id)) throw createError({ statusCode: 404, statusMessage: 'This event is not open for sign-up.' })
+
+  const ip = clientIp(event)
+  // Looser than the waitlist: many phones share one address on mobile networks.
+  if (rateLimited(`rsvp:${ip}`, Date.now(), 15)) {
+    throw createError({ statusCode: 429, statusMessage: 'Too many attempts. Please try again later.' })
+  }
+  const body = await readBody<RsvpInput>(event).catch(() => null)
+  if (!body || typeof body !== 'object') throw createError({ statusCode: 400, statusMessage: 'Bad request' })
+
+  const check = checkRsvp(body)
+  // Bots get a plain refusal with no detail, so the checks can't be probed.
+  if (!check.ok && check.reason === 'spam') throw createError({ statusCode: 400, statusMessage: 'Bad request' })
+  if (!check.ok) throw createError({ statusCode: 422, statusMessage: check.message })
+
+  const api = siteApi(event)
+  if (!api) throw createError({ statusCode: 503, statusMessage: 'Sign-up is not open yet. Please try again soon.' })
+
+  return await $fetch(`/v1/site-events/${id}/registrations`, {
+    ...api,
+    method: 'POST',
+    headers: { ...api.headers, 'x-client-ip': ip },
+    body: check.rsvp,
+    timeout: 15_000,
+  }).catch((err: { statusCode?: number, data?: { error?: { message?: string } } }) => {
+    const status = err.statusCode ?? 0
+    // Pass on the API's own words for the cases it words for people.
+    if ([404, 409, 429].includes(status)) {
+      throw createError({ statusCode: status, statusMessage: err.data?.error?.message ?? 'This event is not open for sign-up.' })
+    }
+    console.error('events: API register failed', status || 'network')
+    throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
+  })
+})
