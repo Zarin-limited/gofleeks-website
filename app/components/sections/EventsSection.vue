@@ -50,16 +50,18 @@ const parts = (e: SiteEvent) => dateParts(e.startsAt, copy.timeZone)
 const countdown = (e: SiteEvent) => copy.countdown(daysUntil(e.startsAt, copy.timeZone, now.value))
 const fillingFast = (e: SiteEvent) => !e.full && e.spotsLeft !== null && e.spotsLeft <= 20
 
-function addToCalendar(e: SiteEvent) {
-  const url = URL.createObjectURL(new Blob([eventIcs(e)], { type: 'text/calendar;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${e.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gofleeks-event'}.ics`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+// Add to calendar opens a small choice of calendars in place: Google and Outlook open with the
+// event filled in, Apple opens the Calendar app's add sheet. Nothing is downloaded.
+const calendarFor = ref<string | null>(null)
+const toggleCalendar = (e: SiteEvent) => { calendarFor.value = calendarFor.value === e.id ? null : e.id }
+const calendarLinks = (e: SiteEvent) => [
+  { key: 'google', label: copy.calendarGoogle, href: googleCalendarUrl(e), external: true },
+  { key: 'apple', label: copy.calendarApple, href: `/api/events/${e.id}/calendar`, external: false },
+  { key: 'outlook', label: copy.calendarOutlook, href: outlookCalendarUrl(e), external: true },
+]
+function onKey(ev: KeyboardEvent) { if (ev.key === 'Escape') calendarFor.value = null }
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 function open(e: SiteEvent) {
   openId.value = openId.value === e.id ? null : e.id
@@ -185,11 +187,28 @@ function keep() {
               >
                 {{ openId === e.id ? copy.close : e.full ? copy.openFull : copy.open }}
               </button>
-              <button class="button ghost" type="button" @click="addToCalendar(e)">
+              <button
+                class="button ghost" type="button" :aria-expanded="calendarFor === e.id" :aria-controls="`cal-${e.id}`"
+                @click="toggleCalendar(e)"
+              >
                 <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
                 {{ copy.addToCalendar }}
+                <svg class="chev" :class="{ up: calendarFor === e.id }" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
             </div>
+            <Transition name="cal">
+              <ul v-if="calendarFor === e.id" :id="`cal-${e.id}`" class="cal" :aria-label="copy.addToCalendar">
+                <li v-for="c in calendarLinks(e)" :key="c.key">
+                  <a
+                    class="cal-link" :class="c.key" :href="c.href"
+                    :target="c.external ? '_blank' : undefined" :rel="c.external ? 'noopener noreferrer' : undefined"
+                    @click="calendarFor = null"
+                  >
+                    <span class="cal-dot" aria-hidden="true" />{{ c.label }}<span v-if="c.external" class="sr-only"> (opens in a new tab)</span>
+                  </a>
+                </li>
+              </ul>
+            </Transition>
           </div>
 
           <form
@@ -197,15 +216,15 @@ function keep() {
             :aria-label="`Register for ${e.title}`" @submit.prevent="register(e)"
           >
             <div class="field-row">
-              <div class="field">
+              <div class="f-field">
                 <label :for="`n-${e.id}`">{{ copy.name }}</label>
                 <input :id="`n-${e.id}`" v-model="form.name" class="input" autocomplete="name" maxlength="100" required>
               </div>
-              <div class="field">
+              <div class="f-field">
                 <label :for="`e-${e.id}`">{{ copy.email }}</label>
                 <input :id="`e-${e.id}`" v-model="form.email" class="input" type="email" inputmode="email" autocomplete="email" maxlength="254" required>
               </div>
-              <div class="field">
+              <div class="f-field">
                 <label :for="`w-${e.id}`">{{ copy.whatsapp }}</label>
                 <input :id="`w-${e.id}`" v-model="form.whatsapp" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" :aria-describedby="`wh-${e.id}`">
                 <p :id="`wh-${e.id}`" class="small">{{ copy.whatsappHint }}</p>
@@ -319,6 +338,26 @@ function keep() {
   .feature .spots { font-size: 22px; font-family: var(--display); font-stretch: 80%; }
 }
 
+/* ---------- Calendar choice ---------- */
+.chev { transition: transform .25s var(--ease-out); }
+.chev.up { transform: rotate(180deg); }
+.cal { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.cal-link {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 16px;
+  border-radius: 16px; text-decoration: none; font-weight: 700; color: var(--pale);
+  background: rgba(243, 248, 220, .08); border: 1px solid rgba(243, 248, 220, .2);
+  transition: background .2s, border-color .2s, transform .2s var(--ease-out);
+}
+.cal-link:hover { background: rgba(214, 242, 58, .14); border-color: var(--lemon); transform: translateY(-1px); }
+.cal-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.google .cal-dot { background: var(--sky); }
+.apple .cal-dot { background: var(--pale); }
+.outlook .cal-dot { background: var(--orchid); }
+.cal-enter-active { transition: opacity .3s var(--ease-out), transform .35s var(--ease-out); }
+.cal-leave-active { transition: opacity .15s; }
+.cal-enter-from { opacity: 0; transform: translateY(-8px); }
+.cal-leave-to { opacity: 0; }
+
 /* ---------- Pass, form and buttons ---------- */
 .panel { padding: 26px 28px; border-radius: 24px; background: rgba(243, 248, 220, .06); border: 1px solid rgba(243, 248, 220, .18); display: grid; gap: 12px; }
 .cancel { margin-bottom: 20px; }
@@ -337,7 +376,7 @@ function keep() {
   animation: pass-in .45s var(--ease-out) both;
 }
 .field-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
-.field { display: grid; gap: 6px; align-content: start; }
+.f-field { display: grid; gap: 6px; align-content: start; }
 .form label { font-weight: 600; }
 .input { min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(243, 248, 220, .35); background: rgba(243, 248, 220, .06); color: var(--pale); font: inherit; }
 .input:focus { border-color: var(--lemon); outline: none; box-shadow: 0 0 0 3px rgba(214, 242, 58, .3); }
@@ -358,15 +397,28 @@ function keep() {
 .bad:empty { display: none; }
 .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
-@media (max-width: 479px) {
-  .ticket { padding: 20px; gap: 14px; }
-  .date { min-width: 70px; padding: 10px 8px; }
-  .day { font-size: 42px; }
-  .stub { margin-inline: -20px; padding-inline: 20px; }
-  .actions .button { flex: 1 1 100%; justify-content: center; }
+/* Phones: one column. The date becomes a strip above the title, and buttons go full width. */
+@media (max-width: 599px) {
+  .list { gap: 16px; }
+  .ticket { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; border-radius: 24px; }
+  .ticket:hover { transform: none; }
+  .date {
+    display: flex; align-items: baseline; justify-content: flex-start; gap: 10px;
+    min-width: 0; width: fit-content; padding: 8px 16px; border-radius: 999px;
+  }
+  .day, .feature .day { font-size: 30px; }
+  .wd, .mo { font-size: 13px; }
+  .event-title, .feature .event-title { font-size: clamp(30px, 9vw, 40px); }
+  .stub { margin-inline: -20px; padding: 18px 20px 0; }
+  .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .actions .button { justify-content: center; width: 100%; }
+  .form { padding: 16px; margin-inline: -4px; }
+  .cal { grid-template-columns: minmax(0, 1fr); }
+  .title { font-size: clamp(48px, 15vw, 72px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .live, .pass, .form { animation: none; }
+  .chev, .cal-link { transition: none; }
   .ticket, .button { transition: none; }
 }
 </style>

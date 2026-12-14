@@ -18,28 +18,40 @@ export function dateParts(iso: string, timeZone: string) {
   return { weekday: get('weekday'), day: get('day'), month: get('month') }
 }
 
-const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+type CalendarEvent = { title: string, description: string | null, venue: string, startsAt: string, endsAt: string | null }
 
-/** A calendar file for one event. With no end time, it is shown as two hours long. */
-export function eventIcs(e: { id: string, title: string, description: string | null, venue: string, startsAt: string, endsAt: string | null }) {
+/** Start and end; with no end time the event is shown as two hours long. */
+function span(e: CalendarEvent) {
   const start = new Date(e.startsAt)
   const end = e.endsAt ? new Date(e.endsAt) : new Date(start.getTime() + 2 * 3_600_000)
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Gofleeks//Events//EN',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    `UID:${e.id}@gofleeks`,
-    `DTSTAMP:${icsTime(new Date())}`,
-    `DTSTART:${icsTime(start)}`,
-    `DTEND:${icsTime(end)}`,
-    `SUMMARY:${icsText(e.title)}`,
-    `LOCATION:${icsText(e.venue)}`,
-    ...(e.description ? [`DESCRIPTION:${icsText(e.description)}`] : []),
-    'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ].join('\r\n')
+  return { start, end }
+}
+const compact = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+
+/** Opens Google Calendar with the event filled in, ready to save. */
+export function googleCalendarUrl(e: CalendarEvent) {
+  const { start, end } = span(e)
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: e.title,
+    dates: `${compact(start)}/${compact(end)}`,
+    location: e.venue,
+    details: e.description ?? '',
+  })
+  return `https://calendar.google.com/calendar/render?${q}`
+}
+
+/** Opens Outlook on the web with the event filled in, ready to save. */
+export function outlookCalendarUrl(e: CalendarEvent) {
+  const { start, end } = span(e)
+  const q = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: e.title,
+    startdt: start.toISOString(),
+    enddt: end.toISOString(),
+    location: e.venue,
+    body: e.description ?? '',
+  })
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${q}`
 }

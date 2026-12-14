@@ -63,7 +63,7 @@ function hide() {
           <span class="date">{{ short }}</span>
           <span v-if="more" class="more">{{ copy.noticeMore(more) }}</span>
         </span>
-        <span class="cta">{{ copy.noticeCta }}<span aria-hidden="true"> →</span></span>
+        <span class="cta"><span class="long">{{ copy.noticeCta }}</span><span class="short" aria-hidden="true">{{ copy.noticeCtaShort }}</span><span aria-hidden="true"> →</span></span>
       </a>
       <button class="close" type="button" :aria-label="copy.noticeHide" @click="hide">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
@@ -108,6 +108,7 @@ function hide() {
   font-weight: 700; white-space: nowrap; transition: background .2s, color .2s;
 }
 .notice-link:hover .cta { background: var(--lemon); color: var(--bottle); border-color: var(--lemon); }
+.short { display: none; }
 .close {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: 6px;
   border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; opacity: .75;
@@ -127,9 +128,16 @@ function hide() {
   .cta { padding: 7px 12px; }
   .close { width: 40px; margin-right: 4px; }
 }
-@media (max-width: 389px) {
-  .tag { padding: 5px 8px; font-size: 0; gap: 0; }
-  .tag .pulse { margin: 0; }
+/* Small phones: the tag shrinks to its live dot and the button to two words, so the title fits. */
+@media (max-width: 479px) {
+  .notice { --notch: 7px; padding: 4px 4px 4px 6px; }
+  .notice-link { gap: 10px; padding-left: 4px; }
+  .tag { padding: 9px; font-size: 0; gap: 0; }
+  .cta { padding: 7px 11px; font-size: 13px; }
+  .cta .long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cta .short { display: inline; }
+  .date { font-size: 13px; }
+  .close { width: 36px; height: 44px; margin-right: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pulse::after { animation: none; }
