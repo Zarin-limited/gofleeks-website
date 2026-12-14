@@ -19,6 +19,7 @@ import { site } from '~/content/site'
       </nav>
       <span class="page-progress" aria-hidden="true" />
     </div>
+    <EventNotice />
   </header>
 </template>
 
