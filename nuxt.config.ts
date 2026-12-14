@@ -1,4 +1,5 @@
-// Prerendered one-page site with one server route, the waitlist signup (server/api/waitlist.post.ts).
+// Prerendered one-page site with a few server routes: the waitlist signup and free event sign-up
+// (server/api/). Both go through the Gofleeks API with a shared token.
 // No analytics or third-party scripts.
 
 // Read through globalThis because this project doesn't include Node's type definitions.

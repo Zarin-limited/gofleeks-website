@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { assertSameOrigin, clientIp } from '../utils/request'
 import { checkSubmission, rateLimited, type WaitlistInput } from '../utils/waitlist'
 
 // Adds an address to the Gofleeks waitlist. When the Gofleeks API is configured, the address is
@@ -11,17 +12,8 @@ let transport: ReturnType<typeof nodemailer.createTransport> | undefined
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
 
-  // Same-origin only: browsers always send Origin on a POST from fetch.
-  const origin = getRequestHeader(event, 'origin')
-  const host = getRequestHeader(event, 'x-forwarded-host') ?? getRequestHeader(event, 'host')
-  let originHost = ''
-  try { originHost = origin ? new URL(origin).host : '' }
-  catch { /* malformed Origin */ }
-  if (!originHost || originHost !== host) {
-    throw createError({ statusCode: 403, statusMessage: 'Forbidden' })
-  }
-
-  const ip = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
+  assertSameOrigin(event)
+  const ip = clientIp(event)
   if (rateLimited(ip)) {
     throw createError({ statusCode: 429, statusMessage: 'Too many attempts. Please try again later.' })
   }
