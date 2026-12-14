@@ -1,4 +1,5 @@
-// Static, prerendered one-page site. No runtime backend, analytics or third-party scripts.
+// Prerendered one-page site with one server route, the waitlist signup (server/api/waitlist.post.ts).
+// No analytics or third-party scripts.
 
 // Read through globalThis because this project doesn't include Node's type definitions.
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
@@ -12,6 +13,18 @@ export default defineNuxtConfig({
   components: [{ path: '~/components', pathPrefix: false }],
   devtools: { enabled: false },
   runtimeConfig: {
+    // Server-only, set where the site is hosted. With neither the API nor an SMTP login set, the
+    // form says the waitlist isn't open yet.
+    waitlist: {
+      apiUrl: '', // NUXT_WAITLIST_API_URL: Gofleeks API origin; signups are saved there, one per email
+      apiToken: '', // NUXT_WAITLIST_API_TOKEN: same value as the API's WAITLIST_TOKEN
+      smtpHost: '', // NUXT_WAITLIST_SMTP_HOST, default smtp.gmail.com
+      smtpPort: '', // NUXT_WAITLIST_SMTP_PORT, default 465
+      smtpUser: '', // NUXT_WAITLIST_SMTP_USER
+      smtpPass: '', // NUXT_WAITLIST_SMTP_PASS (a Gmail app password for Gmail)
+      fromEmail: '', // NUXT_WAITLIST_FROM_EMAIL, default the SMTP user
+      notifyEmail: '', // NUXT_WAITLIST_NOTIFY_EMAIL: the inbox that receives each signup
+    },
     public: {
       // Set NUXT_PUBLIC_SITE_URL only once the owner confirms the public domain.
       siteUrl: '',

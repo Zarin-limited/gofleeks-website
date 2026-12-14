@@ -1,6 +1,6 @@
 # Gofleeks pre-launch website
 
-The one-page website introducing **Gofleeks**, a social app from ZARAIN LIMITED that is coming soon to Android. The site is static, built with Nuxt 4, Vue 3 and TypeScript, and has no backend, analytics or third-party scripts.
+The one-page website introducing **Gofleeks**, a social app from ZARAIN LIMITED that is coming soon to Android. The page is prerendered with Nuxt 4, Vue 3 and TypeScript. Its one server route is the waitlist signup. There are no analytics or third-party scripts.
 
 ## Requirements
 
@@ -32,6 +32,7 @@ app/
   components/brand/       logo, Android phone frame, concept screens, colour field
   brand/logo.json         GOFLEEKS mark and wordmark geometry, copied from the app
 public/                   fonts (SIL OFL 1.1, licences included), icons, share image
+server/api/                waitlist signup route
 scripts/                  static preview server, image generator
 tests/e2e/                Playwright tests
 ```
@@ -46,6 +47,20 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 |---|---|---|
 | `NUXT_PUBLIC_SITE_URL` | empty | Public origin, used for the canonical URL and an absolute share image |
 | `NUXT_PUBLIC_INDEXABLE` | `false` | Pages carry `noindex, nofollow` until launch |
+| `NUXT_WAITLIST_API_URL` | empty | Gofleeks API origin. Signups are saved in its `waitlist_signups` table, one row per email |
+| `NUXT_WAITLIST_API_TOKEN` | empty | Same value as the API's `WAITLIST_TOKEN` |
+| `NUXT_WAITLIST_SMTP_USER` | empty | SMTP login. With neither the API nor SMTP set, the form says the list isn't open yet |
+| `NUXT_WAITLIST_SMTP_PASS` | empty | SMTP password. For Gmail, an app password (needs 2-Step Verification) |
+| `NUXT_WAITLIST_NOTIFY_EMAIL` | empty | Inbox that receives one email per signup |
+| `NUXT_WAITLIST_SMTP_HOST` | `smtp.gmail.com` | SMTP server |
+| `NUXT_WAITLIST_SMTP_PORT` | `465` | `465` (TLS) or `587` (STARTTLS) |
+| `NUXT_WAITLIST_FROM_EMAIL` | the SMTP user | Sender address |
+
+## Waitlist
+
+`server/api/waitlist.post.ts` takes `{ email }` from the form in the launch section. With the API set, it saves the address through the Gofleeks API (`POST /v1/waitlist` in the identity service, Zarin-limited/gofleeks) and emails `NUXT_WAITLIST_NOTIFY_EMAIL` with Nodemailer only when the address is new; a repeat signup gets the same success message and no email. Without the API, every signup is emailed and the inbox is the list (subject `Gofleeks waitlist: <address>`). Spam checks: a hidden honeypot field, a minimum time to fill the form, same-origin requests only, and a per-address rate limit.
+
+The route needs a Node server, so deploy with `pnpm build` (Vercel's default for Nuxt); `pnpm generate` output has the form but no endpoint. Render's free web services block outgoing SMTP ports (25, 465, 587), so on Render the form needs a paid instance, or a host that allows SMTP such as Vercel.
 
 ## Logo
 

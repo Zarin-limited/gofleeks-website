@@ -18,6 +18,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "nodemailer": "10.6.2",
     "nuxt": "4.7.1",
     "vue": "^3.5.47"
   },
