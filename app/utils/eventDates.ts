@@ -19,7 +19,7 @@ export function dateParts(iso: string, timeZone: string) {
 }
 
 const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 
 /** A calendar file for one event. With no end time, it is shown as two hours long. */
 export function eventIcs(e: { id: string, title: string, description: string | null, venue: string, startsAt: string, endsAt: string | null }) {
