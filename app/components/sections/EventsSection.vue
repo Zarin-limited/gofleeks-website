@@ -95,14 +95,15 @@ async function cancel() {
     const r = await $fetch<{ eventTitle: string }>('/api/events/cancel', { method: 'POST', body: { token: cancelToken.value } })
     cancelState.value = 'done'
     cancelMessage.value = copy.cancelled(r.eventTitle)
-    await load(true)
   }
   catch (err) {
     const x = err as { statusCode?: number, statusMessage?: string }
     cancelState.value = 'error'
     cancelMessage.value = x.statusCode && [404, 429].includes(x.statusCode) && x.statusMessage ? x.statusMessage : copy.error
   }
+  // Drop the token from the address as soon as there is an answer, then refresh the spots left.
   history.replaceState(null, '', location.pathname + location.hash)
+  if (cancelState.value === 'done') void load(true)
 }
 
 function keep() {
