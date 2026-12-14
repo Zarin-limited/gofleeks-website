@@ -5,7 +5,7 @@ type SiteEvent = {
   id: string, title: string, description: string | null, venue: string,
   startsAt: string, endsAt: string | null, spotsLeft: number | null, full: boolean,
 }
-type Result = { code: string, status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
+type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
 
 const copy = site.events
 const events = ref<SiteEvent[]>([])
@@ -120,7 +120,6 @@ function keep() {
           <div v-if="results[e.id]" class="ticket" role="status">
             <template v-if="results[e.id]!.status === 'confirmed'">
               <p>{{ copy.confirmed }}</p>
-              <p class="code-line"><span class="code-label">{{ copy.codeLabel }}</span> <strong class="code">{{ results[e.id]!.code }}</strong></p>
             </template>
             <p v-else>{{ copy.waitlisted }}</p>
             <p v-if="!results[e.id]!.created" class="small">{{ copy.again }}</p>
@@ -184,8 +183,6 @@ function keep() {
 .button:disabled { opacity: .6; cursor: progress; }
 .ticket { padding: 16px 18px; border-radius: 16px; background: rgba(214, 242, 58, .12); }
 .ticket p { margin: 0 0 6px; }
-.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 30px; letter-spacing: .14em; color: var(--lemon); }
-.code-label { opacity: .8; }
 .small { font-size: 15px; opacity: .8; margin: 0; }
 .ok { color: var(--lemon); font-weight: 600; margin: 0; }
 .bad { color: var(--orchid); font-weight: 600; margin: 0; }
