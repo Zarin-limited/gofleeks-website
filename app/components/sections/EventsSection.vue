@@ -3,7 +3,7 @@ import { site } from '~/content/site'
 import type { DriftBlob } from '~/types/drift'
 import type { SiteEvent } from '~/composables/useSiteEvents'
 
-type Result = { code: string, status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
+type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
 
 const copy = site.events
 const { events, openId, load } = useSiteEvents()
@@ -172,7 +172,6 @@ function keep() {
             <div v-if="results[e.id]" class="pass" role="status">
               <template v-if="results[e.id]!.status === 'confirmed'">
                 <p>{{ copy.confirmed }}</p>
-                <p class="code-line"><span class="code-label">{{ copy.codeLabel }}</span> <strong class="code">{{ results[e.id]!.code }}</strong></p>
               </template>
               <p v-else>{{ copy.waitlisted }}</p>
               <p v-if="!results[e.id]!.created" class="small">{{ copy.again }}</p>
@@ -367,8 +366,6 @@ function keep() {
 }
 @keyframes pass-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 .pass p { margin: 0 0 6px; }
-.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 30px; letter-spacing: .14em; color: var(--lemon); }
-.code-label { opacity: .8; }
 
 .form {
   grid-column: 1 / -1; display: grid; gap: 12px; margin-top: 4px; padding: 22px; border-radius: 20px;
