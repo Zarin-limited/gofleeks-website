@@ -365,12 +365,12 @@ test('events: no section without events', async ({ page }) => {
   await expect(page.locator('#events')).toHaveCount(0)
 })
 
-test('events: registers a guest and shows the ticket code', async ({ page }) => {
+test('events: registers a guest and points them to their email for the code', async ({ page }) => {
   const sent: unknown[] = []
   await page.route('**/api/events', route => route.fulfill({ json: { items: [EVENT] } }))
   await page.route(`**/api/events/${EVENT.id}/register`, async (route) => {
     sent.push(route.request().postDataJSON())
-    await route.fulfill({ json: { code: 'AB3XYZ', status: 'confirmed', created: true, emailed: true } })
+    await route.fulfill({ json: { status: 'confirmed', created: true, emailed: true } })
   })
   await page.goto('/')
   await page.locator('[data-interactive]').waitFor()
@@ -383,14 +383,15 @@ test('events: registers a guest and shows the ticket code', async ({ page }) => 
   await section.getByLabel('Email address').fill('ada@example.com')
   await section.getByLabel('Email me Gofleeks news and future events').check()
   await section.getByRole('button', { name: 'Save my spot' }).click()
-  await expect(section.getByRole('status')).toContainText('AB3XYZ')
+  await expect(section.getByRole('status')).toContainText('emailed your ticket code')
+  await expect(section.getByRole('status')).toContainText('spam')
   expect(sent).toEqual([expect.objectContaining({ name: 'Ada Obi', email: 'ada@example.com', updatesOptIn: true, website: '' })])
 })
 
 test('events: a full event offers its waitlist', async ({ page }) => {
   await page.route('**/api/events', route => route.fulfill({ json: { items: [{ ...EVENT, spotsLeft: 0, full: true }] } }))
   await page.route(`**/api/events/${EVENT.id}/register`, route => route.fulfill({
-    json: { code: 'CD4WXY', status: 'waitlisted', created: true, emailed: true },
+    json: { status: 'waitlisted', created: true, emailed: true },
   }))
   await page.goto('/')
   await page.locator('[data-interactive]').waitFor()

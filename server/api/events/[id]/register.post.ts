@@ -2,7 +2,8 @@ import { checkRsvp, EVENT_ID_RE, type RsvpInput } from '../../../utils/events'
 import { assertSameOrigin, clientIp, siteApi } from '../../../utils/request'
 import { rateLimited } from '../../../utils/waitlist'
 
-// Free event sign-up. The API saves the spot first and answers the ticket code, then emails it.
+// Free event sign-up. The API saves the spot and emails the ticket code. The code is never sent
+// back to the page: anyone can type any address, so only the inbox owner should see it.
 // The visitor's address goes to the API only for its per-device limit; it is not stored.
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
   const api = siteApi(event)
   if (!api) throw createError({ statusCode: 503, statusMessage: 'Sign-up is not open yet. Please try again soon.' })
 
-  return await $fetch(`/v1/site-events/${id}/registrations`, {
+  const saved = await $fetch<{ status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }>(`/v1/site-events/${id}/registrations`, {
     ...api,
     method: 'POST',
     headers: { ...api.headers, 'x-client-ip': ip },
@@ -41,4 +42,5 @@ export default defineEventHandler(async (event) => {
     console.error('events: API register failed', status || 'network')
     throw createError({ statusCode: 502, statusMessage: 'Something went wrong. Please try again.' })
   })
+  return { status: saved.status, created: saved.created, emailed: saved.emailed }
 })
