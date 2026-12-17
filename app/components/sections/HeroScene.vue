@@ -30,6 +30,7 @@ const blobs: DriftBlob[] = [
           <BrandWordmark class="lock-word narrow" layout="stack" :stretch="stretch" go-color="var(--bottle)" fleeks-color="var(--leaf)" label="" />
         </h1>
         <p class="descriptor settle">{{ site.hero.descriptor }}</p>
+        <a href="#launch" class="hero-cta settle">{{ site.waitlist.heading }}</a>
         <div class="control glass settle" :data-interactive="interactive || undefined" data-inert-after="0.15">
           <label for="go-width">{{ site.hero.sliderLabel }}</label>
           <input id="go-width" v-model.number="width" type="range" min="50" max="150" step="1" aria-describedby="go-width-help">
@@ -75,6 +76,12 @@ const blobs: DriftBlob[] = [
 .lock-word :deep(.word.fleeks) { animation-delay: 760ms; }
 @keyframes word-join { from { opacity: 0; transform: translateX(18px); filter: blur(10px); } }
 .descriptor { font-weight: 600; font-size: clamp(17px, 1.4vw, 22px); text-align: center; animation-delay: 900ms; }
+.hero-cta {
+  display: inline-flex; align-items: center; min-height: 48px; padding: 12px 24px; border-radius: 999px;
+  background: var(--bottle); color: var(--lemon); font-weight: 700; text-decoration: none;
+  animation-delay: 1000ms; opacity: calc(1 - var(--h) * 2.2);
+}
+:root:not(.scenes-on) .hero-cta { opacity: 1; }
 .control {
   width: min(460px, 100%); padding: 22px 26px; border-radius: 28px; display: flex; flex-direction: column; gap: 6px;
   opacity: calc(1 - var(--h) * 2.2);

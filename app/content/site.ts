@@ -35,6 +35,26 @@ export const site = {
     fleekers: { src: '' as string, alt: 'A Fleekers conversation in the Gofleeks Android app.' },
     caption: 'Screenshot from the Gofleeks Android app.',
   },
+  /**
+   * Stock photos (Pexels License: free for commercial use, no attribution required; credited
+   * here anyway). Real people, not Gofleeks users: never present them as members or quote them.
+   */
+  people: {
+    photos: [
+      {
+        src: '/photos/friends-phone-lagos.webp',
+        alt: 'Two friends in Lagos looking at a phone together.',
+        credit: 'Ninthgrid on Pexels',
+        source: 'https://www.pexels.com/photo/friends-smiling-at-phone-in-lagos-nigeria-30677716/',
+      },
+      {
+        src: '/photos/friends-zaria.webp',
+        alt: 'Two friends in Zaria laughing and hugging, one holding a phone.',
+        credit: 'Jagaba Denis on Pexels',
+        source: 'https://www.pexels.com/photo/joyful-friends-embracing-outdoors-in-nigeria-39082924/',
+      },
+    ],
+  },
   launch: { heading: 'Soon. On Android.', body: 'No download and no launch date yet. For adults 18 and over.' },
   waitlist: {
     heading: 'Join the waitlist',
