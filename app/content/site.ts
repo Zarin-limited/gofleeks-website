@@ -19,6 +19,12 @@ export const site = {
     statement: 'Post it. Say it. Find your people.',
     sliderLabel: 'How loud is your Go?',
     concept: 'Concept illustration, not the final app.',
+    /** Pexels License (free for commercial use). Credited here; decorative in the page. */
+    photo: {
+      src: '/photos/hero-friends-abuja.webp',
+      credit: 'Pexels photo 30410607',
+      source: 'https://www.pexels.com/photo/four-women-enjoying-outdoors-in-abuja-nigeria-30410607/',
+    },
   },
   fleeks: { term: 'Fleeks', line: 'One post. Yours.', detail: 'A photo, a video, a song or a few words, shared with whoever you choose.' },
   fleekin: { term: 'Fleekin', line: 'Many Fleeks. Many voices.' },

@@ -19,6 +19,11 @@ const blobs: DriftBlob[] = [
 <template>
   <section id="top" class="scene hero" data-scene aria-labelledby="wordmark" style="--len: 200vh">
     <div class="stage">
+      <!-- Wide stock photo (Pexels, credited in content/site.ts) under a lemon wash so the dark
+           lockup and slider stay readable. -->
+      <div class="hero-photo" aria-hidden="true">
+        <img :src="site.hero.photo.src" alt="" width="1440" height="813" fetchpriority="high" decoding="async">
+      </div>
       <DriftField :blobs="blobs" />
 
       <div class="mark-wrap moving">
@@ -50,6 +55,12 @@ const blobs: DriftBlob[] = [
   /* h: wordmark recedes; k: statement arrives */
   --h: clamp(0, calc(var(--p) / .45), 1);
   --k: clamp(0, calc((var(--p) - .25) / .45), 1);
+}
+.hero-photo { position: absolute; inset: 0; overflow: hidden; }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; filter: saturate(1.1); }
+.hero-photo::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(214, 242, 58, .62), rgba(214, 242, 58, .78) 55%, rgba(214, 242, 58, .92));
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
