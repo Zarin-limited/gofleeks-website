@@ -56,11 +56,15 @@ const blobs: DriftBlob[] = [
   --h: clamp(0, calc(var(--p) / .45), 1);
   --k: clamp(0, calc((var(--p) - .25) / .45), 1);
 }
+.hero { margin-top: -76px; } /* run the photo up behind the floating header */
 .hero-photo { position: absolute; inset: 0; overflow: hidden; }
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; filter: saturate(1.1); }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+/* Light wash: the photo stays clearly visible; a soft lemon glow sits only behind the lockup. */
 .hero-photo::after {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(to bottom, rgba(214, 242, 58, .62), rgba(214, 242, 58, .78) 55%, rgba(214, 242, 58, .92));
+  background:
+    radial-gradient(ellipse 46% 34% at 50% 48%, rgba(214, 242, 58, .72), rgba(214, 242, 58, 0) 100%),
+    linear-gradient(to bottom, rgba(214, 242, 58, .12), rgba(214, 242, 58, .22) 60%, rgba(214, 242, 58, .5));
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
