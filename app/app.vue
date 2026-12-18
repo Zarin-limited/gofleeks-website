@@ -31,6 +31,7 @@ useHead({
     <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader />
     <main id="main">
+      <PhotoHero />
       <HeroScene />
       <PostsScene />
       <FleekersScene />

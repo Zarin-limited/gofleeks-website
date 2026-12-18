@@ -20,6 +20,21 @@ export const site = {
     sliderLabel: 'How loud is your Go?',
     concept: 'Concept illustration, not the final app.',
   },
+  /**
+   * Full-bleed photo hero (Migo-style). Photos are free Pexels photos, saved as WebP in public/hero/.
+   * clip.video is empty until a fitting free video is added; while empty, the box shows a still only.
+   */
+  photoHero: {
+    headline: 'Post it. Say it. Find your people.',
+    line: 'A new social app. Coming soon to Android.',
+    slides: [
+      { src: '/hero/hero-1-dance.webp', credit: 'Pexels 7502199' },
+      { src: '/hero/hero-2-wall.webp', credit: 'Pexels 8612747' },
+      { src: '/hero/hero-3-huddle.webp', credit: 'Pexels 13017519' },
+      { src: '/hero/hero-4-jump.webp', credit: 'Pexels 4320749' },
+    ],
+    clip: { still: '/hero/hero-clip-bw.webp', alt: 'Three friends laughing together, in black and white.', video: '' as string },
+  },
   fleeks: { term: 'Fleeks', line: 'One post. Yours.', detail: 'A photo, a video, a song or a few words, shared with whoever you choose.' },
   fleekin: { term: 'Fleekin', line: 'Many Fleeks. Many voices.' },
   fleekers: { term: 'Fleekers', line: 'Private messages and community discussions.', bubbles: ['Just you two.', 'Or the whole community.'] },

@@ -17,18 +17,18 @@ const blobs: DriftBlob[] = [
 </script>
 
 <template>
-  <section id="top" class="scene hero" data-scene aria-labelledby="wordmark" style="--len: 200vh">
+  <section id="go" class="scene hero" data-scene aria-labelledby="wordmark" style="--len: 200vh">
     <div class="stage">
       <DriftField :blobs="blobs" />
 
       <div class="mark-wrap moving">
         <!-- The lockup forms the way the app's splash does: the mark arrives in the middle, steps
              aside, and the wordmark joins it. -->
-        <h1 id="wordmark" class="lockup" aria-label="Gofleeks">
+        <h2 id="wordmark" class="lockup" aria-label="Gofleeks">
           <BrandMark class="lock-mark" />
           <BrandWordmark class="lock-word wide" :stretch="stretch" go-color="var(--bottle)" fleeks-color="var(--leaf)" label="" />
           <BrandWordmark class="lock-word narrow" layout="stack" :stretch="stretch" go-color="var(--bottle)" fleeks-color="var(--leaf)" label="" />
-        </h1>
+        </h2>
         <p class="descriptor settle">{{ site.hero.descriptor }}</p>
         <div class="control glass settle" :data-interactive="interactive || undefined" data-inert-after="0.15">
           <label for="go-width">{{ site.hero.sliderLabel }}</label>
