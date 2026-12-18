@@ -21,9 +21,9 @@ export const site = {
     concept: 'Concept illustration, not the final app.',
     /** Pexels License (free for commercial use). Credited here; decorative in the page. */
     photo: {
-      src: '/photos/hero-friends-travel.webp',
-      credit: 'Pexels photo 4901943',
-      source: 'https://www.pexels.com/photo/tourists-at-airport-lounge-sitting-and-checking-smart-phones-4901943/',
+      src: '/photos/hero-traveller.webp',
+      credit: 'Pexels photo 5622660',
+      source: 'https://www.pexels.com/photo/smiling-woman-in-white-shirt-holding-her-passport-5622660/',
     },
   },
   fleeks: { term: 'Fleeks', line: 'One post. Yours.', detail: 'A photo, a video, a song or a few words, shared with whoever you choose.' },

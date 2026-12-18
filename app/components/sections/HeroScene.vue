@@ -58,7 +58,7 @@ const blobs: DriftBlob[] = [
 }
 .hero { margin-top: -76px; } /* run the photo up behind the floating header */
 .hero-photo { position: absolute; inset: 0; overflow: hidden; }
-.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 /* Light wash: the photo stays clearly visible; a soft lemon glow sits only behind the lockup. */
 .hero-photo::after {
   content: ''; position: absolute; inset: 0;
