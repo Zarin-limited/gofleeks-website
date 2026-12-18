@@ -35,7 +35,6 @@ useHead({
       <PostsScene />
       <FleekersScene />
       <GofleekersScene />
-      <PeopleSection />
       <LaunchSection />
       <EventsSection />
     </main>
