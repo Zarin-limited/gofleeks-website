@@ -4,16 +4,16 @@ import { site } from '~/content/site'
 const slides = site.photoHero.slides
 const current = ref(0)
 const paused = ref(false)
-const pad = (n: number) => String(n).padStart(2, '0')
 
 let timer: ReturnType<typeof setInterval> | undefined
 const stop = () => { if (timer) clearInterval(timer); timer = undefined }
 const start = () => {
   stop()
-  if (paused.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (paused.value) return
   timer = setInterval(() => { current.value = (current.value + 1) % slides.length }, 6000)
 }
 const toggle = () => { paused.value = !paused.value; start() }
+const pick = (i: number) => { current.value = i; start() }
 
 /* The photo runs up behind the sticky header, so pull the hero up by the header's height. */
 const root = ref<HTMLElement>()
@@ -45,13 +45,16 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
 
     <div class="inner">
       <div class="top">
-        <p class="count">
-          <span aria-hidden="true">{{ pad(current + 1) }}/{{ pad(slides.length) }}</span>
+        <div class="dots">
+          <button
+            v-for="(s, i) in slides" :key="s.src" type="button" class="dot" :class="{ on: i === current }"
+            :aria-label="`Show photo ${i + 1} of ${slides.length}`" :aria-current="i === current || undefined" @click="pick(i)"
+          />
           <button type="button" class="pause" :aria-label="paused ? 'Play the photos' : 'Pause the photos'" @click="toggle">
-            <svg v-if="paused" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor" /></svg>
-            <svg v-else viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" fill="currentColor" /></svg>
+            <svg v-if="paused" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor" /></svg>
+            <svg v-else viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" fill="currentColor" /></svg>
           </button>
-        </p>
+        </div>
         <div class="aside">
           <p class="line">{{ site.photoHero.line }}</p>
           <div class="clip">
@@ -102,9 +105,17 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
   padding: calc(var(--hdr, 84px) + 24px) var(--gutter) clamp(28px, 5vh, 56px);
 }
 .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
-.count { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; font-size: 15px; letter-spacing: .04em; }
+.dots { display: flex; align-items: center; gap: 4px; }
+.dot {
+  width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center;
+}
+.dot::before {
+  content: ''; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .55);
+  transition: width 300ms ease, background 300ms ease;
+}
+.dot.on::before { width: 22px; background: #fff; }
 .pause {
-  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; width: 24px; height: 24px; margin-left: 6px; border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, .7); background: transparent; color: #fff; cursor: pointer;
 }
 .aside { width: min(260px, 40vw); display: flex; flex-direction: column; gap: 12px; }
@@ -131,13 +142,13 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
   border: 1.5px solid #fff; color: #fff;
 }
 .arrow:hover { background: rgba(255, 255, 255, .15); }
-.pause:focus-visible, .play:focus-visible, .join:focus-visible, .arrow:focus-visible { outline: 3px solid var(--lemon); outline-offset: 3px; }
+.dot:focus-visible, .pause:focus-visible, .play:focus-visible, .join:focus-visible, .arrow:focus-visible { outline: 3px solid var(--lemon); outline-offset: 3px; }
 
 @media (max-width: 719px) {
   .aside { display: none; }
   .headline { font-size: clamp(44px, 14vw, 72px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slide { transition: none; }
+  .slide, .dot::before { transition: none; }
 }
 </style>

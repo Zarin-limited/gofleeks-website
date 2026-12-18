@@ -36,19 +36,14 @@ const blobs: DriftBlob[] = [
           <p id="go-width-help" class="help">Drag to stretch the GO. Then scroll.</p>
         </div>
       </div>
-
-      <div class="reveal-row">
-        <p class="statement display moving">{{ site.hero.statement }}</p>
-      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
 .hero {
-  /* h: wordmark recedes; k: statement arrives */
+  /* h: wordmark recedes */
   --h: clamp(0, calc(var(--p) / .45), 1);
-  --k: clamp(0, calc((var(--p) - .25) / .45), 1);
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -83,20 +78,9 @@ const blobs: DriftBlob[] = [
 input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--bottle); cursor: pointer; }
 .help { font-size: 15px; }
 
-.reveal-row {
-  position: absolute; inset: 0; display: grid; place-items: center; padding: 96px var(--gutter) 40px; pointer-events: none;
-}
-.statement {
-  max-width: 11em; text-align: center; font-weight: 800; font-stretch: 70%;
-  font-size: clamp(44px, 8vw, 132px); line-height: .95;
-  opacity: var(--k); transform: translateY(calc((1 - var(--k)) * 18vh)) scale(calc(.7 + var(--k) * .3));
-}
-
 /* No JS or reduced motion: everything laid out in reading order, nothing pinned. */
-:root:not(.scenes-on) .mark-wrap,
-:root:not(.scenes-on) .reveal-row { position: relative; inset: auto; top: auto; transform: none; }
+:root:not(.scenes-on) .mark-wrap { position: relative; inset: auto; top: auto; transform: none; }
 :root:not(.scenes-on) .mark-wrap { padding-top: 120px; }
-:root:not(.scenes-on) .reveal-row { padding-block: 40px 96px; }
 :root:not(.scenes-on) .mark-wrap { opacity: 1; }
 :root:not(.scenes-on) .control { opacity: 1; }
 
@@ -112,7 +96,6 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
     100% { opacity: 1; transform: none; }
   }
   .descriptor { font-size: 16px; }
-  .statement { font-size: 13vw; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lock-mark, .lock-word :deep(.word) { animation: none; }
