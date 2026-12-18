@@ -3,17 +3,26 @@ import { site } from '~/content/site'
 
 const slides = site.photoHero.slides
 const current = ref(0)
-const paused = ref(false)
+/* Until the app code runs, CSS alone rotates the photos, so they move even if a script is blocked. */
+const live = ref(false)
 
 let timer: ReturnType<typeof setInterval> | undefined
 const stop = () => { if (timer) clearInterval(timer); timer = undefined }
 const start = () => {
   stop()
-  if (paused.value) return
   timer = setInterval(() => { current.value = (current.value + 1) % slides.length }, 6000)
 }
-const toggle = () => { paused.value = !paused.value; start() }
-const pick = (i: number) => { current.value = i; start() }
+const pick = (i: number) => { current.value = (i + slides.length) % slides.length; start() }
+
+/* Swipe with a finger, or drag with a mouse, to move between photos. */
+let x0: number | null = null
+const down = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('a, button, video')) x0 = e.clientX }
+const up = (e: PointerEvent) => {
+  if (x0 === null) return
+  const dx = e.clientX - x0
+  x0 = null
+  if (Math.abs(dx) > 40) pick(current.value + (dx < 0 ? 1 : -1))
+}
 
 /* The photo runs up behind the sticky header, so pull the hero up by the header's height. */
 const root = ref<HTMLElement>()
@@ -23,6 +32,7 @@ onMounted(() => {
   const set = () => root.value?.style.setProperty('--hdr', `${(header?.offsetHeight ?? 72) + 12}px`)
   set()
   if (header) { ro = new ResizeObserver(set); ro.observe(header) }
+  live.value = true
   start()
 })
 onBeforeUnmount(() => { stop(); ro?.disconnect() })
@@ -33,28 +43,21 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
 </script>
 
 <template>
-  <section id="top" ref="root" class="photo-hero" aria-labelledby="hero-title">
+  <section
+    id="top" ref="root" class="photo-hero" :class="{ 'css-auto': !live }" aria-labelledby="hero-title"
+    @pointerdown="down" @pointerup="up" @pointercancel="x0 = null"
+  >
     <div class="slides" aria-hidden="true">
       <img
         v-for="(s, i) in slides" :key="s.src" :src="s.src" alt=""
         class="slide" :class="{ on: i === current }" :fetchpriority="i === 0 ? 'high' : undefined"
-        :loading="i === 0 ? 'eager' : 'lazy'" decoding="async"
+        :style="{ '--i': i }" loading="eager" decoding="async"
       >
     </div>
     <div class="shade" aria-hidden="true" />
 
     <div class="inner">
       <div class="top">
-        <div class="dots">
-          <button
-            v-for="(s, i) in slides" :key="s.src" type="button" class="dot" :class="{ on: i === current }"
-            :aria-label="`Show photo ${i + 1} of ${slides.length}`" :aria-current="i === current || undefined" @click="pick(i)"
-          />
-          <button type="button" class="pause" :aria-label="paused ? 'Play the photos' : 'Pause the photos'" @click="toggle">
-            <svg v-if="paused" viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor" /></svg>
-            <svg v-else viewBox="0 0 16 16" width="10" height="10" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" fill="currentColor" /></svg>
-          </button>
-        </div>
         <div class="aside">
           <p class="line">{{ site.photoHero.line }}</p>
           <div class="clip">
@@ -79,11 +82,19 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
         </div>
       </div>
     </div>
+
+    <div class="dots">
+      <button
+        v-for="(s, i) in slides" :key="s.src" type="button" class="dot" :class="{ on: i === current }" :style="{ '--i': i }"
+        :aria-label="`Show photo ${i + 1} of ${slides.length}`" :aria-current="i === current || undefined" @click="pick(i)"
+      />
+    </div>
   </section>
 </template>
 
 <style scoped>
 .photo-hero {
+  touch-action: pan-y; user-select: none;
   position: relative; isolation: isolate; color: #fff; overflow: hidden;
   margin-top: calc(-1 * var(--hdr, 84px));
   min-height: 100svh; display: flex;
@@ -104,20 +115,7 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
   width: 100%; max-width: var(--max); margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between;
   padding: calc(var(--hdr, 84px) + 24px) var(--gutter) clamp(28px, 5vh, 56px);
 }
-.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
-.dots { display: flex; align-items: center; gap: 4px; }
-.dot {
-  width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center;
-}
-.dot::before {
-  content: ''; width: 8px; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .55);
-  transition: width 300ms ease, background 300ms ease;
-}
-.dot.on::before { width: 22px; background: #fff; }
-.pause {
-  display: grid; place-items: center; width: 24px; height: 24px; margin-left: 6px; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .7); background: transparent; color: #fff; cursor: pointer;
-}
+.top { display: flex; justify-content: flex-end; align-items: flex-start; gap: 24px; }
 .aside { width: min(260px, 40vw); display: flex; flex-direction: column; gap: 12px; }
 .line { margin: 0; font-size: 16px; line-height: 1.35; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
 .clip { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #000; }
@@ -142,7 +140,30 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
   border: 1.5px solid #fff; color: #fff;
 }
 .arrow:hover { background: rgba(255, 255, 255, .15); }
-.dot:focus-visible, .pause:focus-visible, .play:focus-visible, .join:focus-visible, .arrow:focus-visible { outline: 3px solid var(--lemon); outline-offset: 3px; }
+.dot:focus-visible, .play:focus-visible, .join:focus-visible, .arrow:focus-visible { outline: 3px solid var(--lemon); outline-offset: 3px; }
+
+/* Small, faint dots at the bottom centre. */
+.dots {
+  position: absolute; left: 50%; bottom: clamp(10px, 2vh, 18px); transform: translateX(-50%);
+  display: flex; gap: 2px; opacity: .75;
+}
+.dot { width: 20px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.dot::before {
+  content: ''; width: 6px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, .45);
+  transition: width 300ms ease, background 300ms ease;
+}
+.dot.on::before { width: 16px; background: rgba(255, 255, 255, .9); }
+
+/* No-script rotation: 4 photos, 6 s each, on a 24 s loop. JS takes over once the page is live. */
+.css-auto .slide { animation: hero-slide 24s linear infinite; animation-delay: calc(var(--i) * 6s - 24s); }
+.css-auto .slide.on { opacity: 0; }
+@keyframes hero-slide { 0% { opacity: 1; } 22% { opacity: 1; } 25% { opacity: 0; } 97% { opacity: 0; } 100% { opacity: 1; } }
+.css-auto .dot::before { animation: hero-dot 24s linear infinite; animation-delay: calc(var(--i) * 6s - 24s); }
+.css-auto .dot.on::before { width: 6px; background: rgba(255, 255, 255, .45); }
+@keyframes hero-dot {
+  0%, 24% { width: 16px; background: rgba(255, 255, 255, .9); }
+  25%, 100% { width: 6px; background: rgba(255, 255, 255, .45); }
+}
 
 @media (max-width: 719px) {
   .aside { display: none; }
@@ -150,5 +171,6 @@ const play = async () => { playing.value = true; await nextTick(); video.value?.
 }
 @media (prefers-reduced-motion: reduce) {
   .slide, .dot::before { transition: none; }
+  .css-auto .slide { animation-timing-function: steps(1, end); }
 }
 </style>
