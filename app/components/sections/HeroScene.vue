@@ -21,6 +21,10 @@ const blobs: DriftBlob[] = [
     <div class="stage">
       <DriftField :blobs="blobs" />
 
+      <!-- Decorative photo over the lemon ground, 720px and up only; lemon and the drift field stay as
+           the fallback and as the mobile treatment. A CSS background, so phones never download it. -->
+      <div class="hero-photo" aria-hidden="true" />
+
       <div class="mark-wrap moving">
         <!-- The lockup forms the way the app's splash does: the mark arrives in the middle, steps
              aside, and the wordmark joins it. -->
@@ -49,6 +53,20 @@ const blobs: DriftBlob[] = [
   /* h: wordmark recedes; k: statement arrives */
   --h: clamp(0, calc(var(--p) / .45), 1);
   --k: clamp(0, calc((var(--p) - .25) / .45), 1);
+}
+/* Full width, anchored to the bottom, so the faces at both sides stay in view; the top fades into the
+   lemon so the wordmark, descriptor and slider sit on the colour ground. It fades back as the statement
+   arrives, so the statement stays readable. */
+.hero-photo { display: none; }
+@media (min-width: 720px) {
+  .hero-photo {
+    display: block; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+    height: min(calc(100vw * 724 / 2172), 52%);
+    background: url('/images/hero/01-gofleeks-web-hero-desktop-courtyard.webp') 50% 60% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
+  }
+  .scenes-on .hero-photo { opacity: calc(1 - var(--k) * .6); }
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
