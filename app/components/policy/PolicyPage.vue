@@ -9,7 +9,7 @@ const config = useRuntimeConfig()
 const siteUrl = config.public.siteUrl.replace(/\/$/, '')
 const supportEmail = policyBlanks.supportEmail.value as string
 const deleteMailto = supportEmail
-  ? `mailto:${supportEmail}?subject=${encodeURIComponent('Delete my account')}&body=${encodeURIComponent('Please delete my Gofleeks account.\n\nUsername:\nPhone number (if any):\n')}`
+  ? `mailto:${supportEmail}?subject=${encodeURIComponent('Delete my account')}&body=${encodeURIComponent('Please delete my Gofleeks account.\n\nUsername:\n')}`
   : ''
 
 useSeoMeta({
