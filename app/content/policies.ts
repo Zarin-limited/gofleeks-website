@@ -5,32 +5,33 @@
  * FILL THE BLANKS HERE. Every fact only ZARAIN LIMITED can give is a key in `policyBlanks`.
  * While a value is '', the pages show a highlighted "[To confirm: …]" marker in its place.
  * Set the value (plain text) and every page that uses it updates. The public domain is set
- * separately with NUXT_PUBLIC_SITE_URL (see nuxt.config.ts).
+ * separately with NUXT_PUBLIC_SITE_URL (see nuxt.config.ts); the planned domain is gofleeks.com.
+ * Values filled 19 Dec 2026 from Dera's answers; only the registered address and RC number are open.
  *
  * Text markup used below: **bold**, {{blankKey}}, [[link text|/path]].
  */
 
 export const policyBlanks = {
-  effectiveDate: { value: '', label: 'effective date' },
+  effectiveDate: { value: '19 December 2026', label: 'effective date' },
   registeredAddress: { value: '', label: 'registered address and RC number' },
-  supportEmail: { value: '', label: 'support email' },
-  privacyEmail: { value: '', label: 'privacy contact / Data Protection Officer email' },
-  dataLocations: { value: '', label: 'countries or regions of servers and storage' },
-  emailProvider: { value: '', label: 'email provider (Brevo, with Gmail as fallback)' },
-  smsProvider: { value: '', label: 'SMS provider (Termii)' },
-  pushProvider: { value: '', label: 'push notification provider, once switched on' },
-  retentionRemoved: { value: '', label: 'how long removed content and report records are kept' },
-  retentionLegalHold: { value: '', label: 'legal hold period for child safety evidence' },
-  retentionBackups: { value: '', label: 'how long backups and security logs are kept' },
-  retentionWebsite: { value: '', label: 'how long waitlist and event sign-ups are kept' },
-  messageCopies: { value: '', label: 'whether copies stay in the other person’s chat history' },
-  privacyResponseTime: { value: '', label: 'privacy reply time (the NDPA allows up to 30 days)' },
-  deletionResponseTime: { value: '', label: 'time to start a deletion request, e.g. 7 days' },
-  supportResponseTime: { value: '', label: 'support reply time' },
-  appeals: { value: '', label: 'how to appeal a removal or suspension' },
-  governingLaw: { value: '', label: 'governing law, e.g. the laws of the Federal Republic of Nigeria' },
-  courts: { value: '', label: 'courts for disputes, e.g. the courts of Lagos State' },
-  liabilityCap: { value: '', label: 'liability cap, if any' },
+  supportEmail: { value: 'Zarainltd@gmail.com', label: 'support email' },
+  privacyEmail: { value: 'Zarainltd@gmail.com', label: 'privacy contact / Data Protection Officer email' },
+  dataLocations: { value: 'Europe', label: 'countries or regions of servers and storage' },
+  emailProvider: { value: 'Brevo, with Gmail as a fallback', label: 'email provider (Brevo, with Gmail as fallback)' },
+  smsProvider: { value: 'Termii', label: 'SMS provider (Termii)' },
+  pushProvider: { value: 'Firebase Cloud Messaging (Google), through Expo', label: 'push notification provider, once switched on' },
+  retentionRemoved: { value: '21 days', label: 'how long removed content and report records are kept' },
+  retentionLegalHold: { value: 'for as long as the law or the authorities require', label: 'legal hold period for child safety evidence' },
+  retentionBackups: { value: '21 days', label: 'how long backups and security logs are kept' },
+  retentionWebsite: { value: 'waitlist emails until launch, and event sign-ups until the event ends', label: 'how long waitlist and event sign-ups are kept' },
+  messageCopies: { value: 'messages you sent stay in the other person’s chat history', label: 'whether copies stay in the other person’s chat history' },
+  privacyResponseTime: { value: '7 days', label: 'privacy reply time (the NDPA allows up to 30 days)' },
+  deletionResponseTime: { value: '7 days', label: 'time to start a deletion request, e.g. 7 days' },
+  supportResponseTime: { value: '7 days', label: 'support reply time' },
+  appealWindow: { value: '14 days', label: 'time allowed to appeal a removal or suspension' },
+  governingLaw: { value: 'the laws of the Federal Republic of Nigeria', label: 'governing law, e.g. the laws of the Federal Republic of Nigeria' },
+  courts: { value: 'the courts of Lagos State', label: 'courts for disputes, e.g. the courts of Lagos State' },
+  liabilityCap: { value: 'to the maximum extent permitted by Nigerian law', label: 'limit on our liability' },
 } as const
 
 export type PolicyBlankKey = keyof typeof policyBlanks
@@ -109,7 +110,7 @@ export const policyPages: PolicyPage[] = [
         '**Your account:** while your account is open. When you delete it, it is erased after a 30-day period in which you can change your mind (see [[Account Deletion|/delete-account]]).',
         '**Status updates:** deleted for good, with their photos and videos, 24 hours after posting.',
         '**Content you delete:** removed from view straight away and erased when your account is erased.',
-        '**Content removed by staff and records of reports:** {{retentionRemoved}}. A record of moderation actions is kept as an audit trail; child safety evidence may be kept longer where the law requires it ({{retentionLegalHold}}).',
+        '**Content removed by staff and records of reports:** {{retentionRemoved}}. A record of moderation actions is kept as an audit trail; child safety evidence may be kept longer, {{retentionLegalHold}}.',
         '**Backups and security logs:** {{retentionBackups}}.',
         '**Website waitlist and event sign-ups:** {{retentionWebsite}}.',
       ] },
@@ -155,7 +156,7 @@ export const policyPages: PolicyPage[] = [
       { h: '5. Groups' },
       { p: 'Group admins manage their group’s members and posts, and must follow these terms. Our rules apply inside every group, including private ones.' },
       { h: '6. Reports and enforcement' },
-      { p: 'Anyone can report content, accounts, groups or messages. We may remove content, limit features, suspend or close accounts that break these terms or the law, and we may report illegal content to the authorities. Where we can, we tell you why. Appeals: {{appeals}}.' },
+      { p: 'Anyone can report content, accounts, groups or messages. We may remove content, limit features, suspend or close accounts that break these terms or the law, and we may report illegal content to the authorities. Where we can, we tell you why. If you disagree with a decision, you can appeal by emailing {{supportEmail}} within {{appealWindow}} of it.' },
       { h: '7. Copyright' },
       { p: 'Respect other people’s work. If you believe content on Gofleeks infringes your copyright, send the details (the content, your work, and your contact details) to {{supportEmail}} and we will review it.' },
       { h: '8. Ending your account' },
@@ -163,7 +164,7 @@ export const policyPages: PolicyPage[] = [
       { h: '9. The service' },
       { p: 'Gofleeks is free to use. We work to keep it running but may change, pause or stop features, and the service is provided “as is”, without promises that it will always be available or error-free. Future paid features, if any, will have their own terms that you accept before paying.' },
       { h: '10. Liability' },
-      { p: `To the extent the law allows, ${CO} is not liable for indirect or consequential losses, for content posted by other users, or for losses caused by events outside our control. Liability cap: {{liabilityCap}}. Nothing in these terms limits rights you have under Nigerian consumer law.` },
+      { p: `To the extent the law allows, ${CO} is not liable for indirect or consequential losses, for content posted by other users, or for losses caused by events outside our control. Our total liability is limited {{liabilityCap}}. Nothing in these terms limits rights you have under Nigerian consumer law.` },
       { h: '11. Law and disputes' },
       { p: 'These terms are governed by {{governingLaw}}. Please contact us first so we can try to settle any problem; otherwise disputes go to {{courts}}.' },
       { h: '12. Changes and contact' },
@@ -200,7 +201,7 @@ export const policyPages: PolicyPage[] = [
         '**Privacy controls:** make your account private and choose who can message, tag, mention or comment on you.',
       ] },
       { h: 'How we enforce' },
-      { p: 'Our team reviews reports with the most serious first: child safety and under-18 reports, then threats and violence, then self-harm, then other harms. Depending on how serious it is, we may remove the content, give a warning, limit features, or suspend or close the account. Serious cases may be reported to the authorities. Appeals: {{appeals}}.' },
+      { p: 'Our team reviews reports with the most serious first: child safety and under-18 reports, then threats and violence, then self-harm, then other harms. Depending on how serious it is, we may remove the content, give a warning, limit features, or suspend or close the account. Serious cases may be reported to the authorities. You can appeal a decision by emailing {{supportEmail}} within {{appealWindow}} of it.' },
     ],
   },
   {
@@ -225,7 +226,7 @@ export const policyPages: PolicyPage[] = [
         'Report CSAM to the relevant national and regional authorities, and cooperate with law enforcement.',
       ] },
       { h: 'Contact' },
-      { p: `Child safety point of contact: ZARAIN, ${CO}, email [[${childSafetyEmail}|mailto:${childSafetyEmail}]]. Authorities and members of the public can use this address to report concerns. Evidence retention: {{retentionLegalHold}}.` },
+      { p: `Child safety point of contact: ZARAIN, ${CO}, email [[${childSafetyEmail}|mailto:${childSafetyEmail}]]. Authorities and members of the public can use this address to report concerns. We keep evidence {{retentionLegalHold}}.` },
     ],
   },
   {
@@ -256,7 +257,7 @@ export const policyPages: PolicyPage[] = [
       { h: 'What we keep, and for how long' },
       { list: [
         'A record of moderation actions and reports, and content removed for breaking our rules: {{retentionRemoved}}.',
-        'Child safety evidence where the law requires it: {{retentionLegalHold}}.',
+        'Child safety evidence, {{retentionLegalHold}}.',
         'Backups, which are overwritten within {{retentionBackups}}.',
       ] },
       { h: 'Deactivate instead' },
