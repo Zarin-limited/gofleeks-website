@@ -1,4 +1,4 @@
-// Prerendered one-page site with a few server routes: the waitlist signup and free event sign-up
+// Prerendered site (home page plus six policy pages) with a few server routes: the waitlist signup and free event sign-up
 // (server/api/). Both go through the Gofleeks API with a shared token.
 // No analytics or third-party scripts.
 
@@ -58,7 +58,10 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
-    prerender: { routes: ['/'], crawlLinks: false },
+    prerender: {
+      routes: ['/', '/privacy', '/terms', '/community-guidelines', '/child-safety', '/delete-account', '/support'],
+      crawlLinks: false,
+    },
   },
   eslint: {
     config: { stylistic: false },

@@ -25,7 +25,9 @@ pnpm test:e2e            # Playwright tests against the generated output (run ge
 
 ```
 app/
-  app.vue                 page composition and SEO metadata
+  app.vue                 renders the current page
+  pages/                  home page (index.vue) and the six policy pages
+  content/policies.ts     policy text and the client blanks to fill
   content/site.ts         all copy and the official terms
   assets/css/main.css     tokens, fonts, glass, motion
   components/sections/    one component per section
