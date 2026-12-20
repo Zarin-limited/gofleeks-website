@@ -121,8 +121,10 @@ for (const [width, height, file] of [[320, 568, 'mobile'], [360, 640, 'mobile'],
     await expect.poll(() => images.length).toBeGreaterThan(0)
     expect(images.every(u => u.includes(file === 'mobile' ? '-mobile-' : '-desktop-')), images.join()).toBe(true)
     const box = await photo.boundingBox()
+    const stage = await page.locator('#top .stage').boundingBox()
     expect(box?.width).toBe(width)
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(height, 0)
+    // Anchored to the bottom of the hero, so the people are never cut off at the bottom of the scene.
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo((stage?.y ?? 0) + (stage?.height ?? 0), 0)
     await expect(page.getByLabel('How loud is your Go?')).toBeEnabled()
     await context.close()
   })
