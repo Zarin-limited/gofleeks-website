@@ -6,14 +6,14 @@
  * While a value is '', the pages show a highlighted "[To confirm: …]" marker in its place.
  * Set the value (plain text) and every page that uses it updates. The public domain is set
  * separately with NUXT_PUBLIC_SITE_URL (see nuxt.config.ts); the planned domain is gofleeks.com.
- * Values filled 19 Dec 2026 from Dera's answers; only the registered address and RC number are open.
+ * The client supplied the business address. The registered office and RC number are unconfirmed.
  *
  * Text markup used below: **bold**, {{blankKey}}, [[link text|/path]].
  */
 
 export const policyBlanks = {
   effectiveDate: { value: '19 December 2026', label: 'effective date' },
-  registeredAddress: { value: '', label: 'registered address and RC number' },
+  businessAddress: { value: '10 Oke-ola Street, Ilaje Bus Stop, Ojo Local Government Area, Lagos State, Nigeria', label: 'business address' },
   supportEmail: { value: 'Zarainltd@gmail.com', label: 'support email' },
   privacyEmail: { value: 'Zarainltd@gmail.com', label: 'privacy contact / Data Protection Officer email' },
   dataLocations: { value: 'Europe', label: 'countries or regions of servers and storage' },
@@ -60,7 +60,7 @@ export const policyPages: PolicyPage[] = [
     description: 'What personal data Gofleeks collects, why, who it is shared with, how long it is kept and the choices you have.',
     effectiveDate: true,
     blocks: [
-      { p: `This policy explains what personal data Gofleeks collects, why, who it is shared with, how long it is kept and the choices you have. Gofleeks is run by ${CO}, {{registeredAddress}} (“we”, “us”). We are the data controller for your data under the Nigeria Data Protection Act 2023 (NDPA). Gofleeks is only for adults aged 18 and over.` },
+      { p: `This policy explains what personal data Gofleeks collects, why, who it is shared with, how long it is kept and the choices you have. Gofleeks is run by ${CO} (“we”, “us”). Our business address is {{businessAddress}}. We are the data controller for your data under the Nigeria Data Protection Act 2023 (NDPA). Gofleeks is only for adults aged 18 and over.` },
       { h: '1. What we collect' },
       { p: '**Information you give us**' },
       { list: [
@@ -137,7 +137,7 @@ export const policyPages: PolicyPage[] = [
     description: 'The agreement between you and ZARAIN LIMITED about using Gofleeks.',
     effectiveDate: true,
     blocks: [
-      { p: `These terms are an agreement between you and ${CO}, {{registeredAddress}}, about your use of Gofleeks (the app and website). By creating an account you agree to these terms, the [[Privacy Policy|/privacy]] and the [[Community Guidelines|/community-guidelines]].` },
+      { p: `These terms are an agreement between you and ${CO} about your use of Gofleeks (the app and website). Our business address is {{businessAddress}}. By creating an account you agree to these terms, the [[Privacy Policy|/privacy]] and the [[Community Guidelines|/community-guidelines]].` },
       { h: '1. Who can use Gofleeks' },
       { p: 'You must be 18 or over and able to make a binding agreement. You may not use Gofleeks if we have removed you before, or if the law stops you from using it.' },
       { h: '2. Your account' },
@@ -274,12 +274,13 @@ export const policyPages: PolicyPage[] = [
       { p: 'Need help with Gofleeks? We’re here.' },
       { list: [
         '**Email:** {{supportEmail}}',
-        '**In the app:** Settings > Help.',
+        '**In the app:** Settings > Help and support.',
         '**Report a problem with content or an account:** use Report in the app. It is the fastest way to reach our safety team.',
         `**Child safety:** [[${childSafetyEmail}|mailto:${childSafetyEmail}]], or see our [[Child Safety Standards|/child-safety]].`,
         '**Privacy and your data:** {{privacyEmail}}.',
         '**Delete your account:** see [[Delete your account|/delete-account]].',
-        `**Company:** ${CO}, {{registeredAddress}}.`,
+        `**Company:** ${CO}`,
+        '**Business address:** {{businessAddress}}.',
         '**Reply time:** we aim to reply within {{supportResponseTime}}.',
       ] },
       { h: 'Common questions' },

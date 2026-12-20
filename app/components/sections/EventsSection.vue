@@ -26,9 +26,13 @@ const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: copy.timeZone, hour
 const when = (e: SiteEvent) =>
   `${fmt.format(new Date(e.startsAt))}${e.endsAt ? `–${timeFmt.format(new Date(e.endsAt))}` : ''}, ${copy.timeZoneLabel}`
 
-onMounted(async () => {
+// During hydration the prerendered route temporarily omits the original query.
+onNuxtReady(() => {
   const token = new URLSearchParams(location.search).get('cancel')
   if (token && /^[A-Za-z0-9_-]{20,100}$/.test(token)) cancelToken.value = token
+})
+
+onMounted(async () => {
   now.value = new Date()
   await load()
 })
@@ -85,9 +89,9 @@ async function register(e: SiteEvent) {
     state.value = 'idle'
   }
   catch (err) {
-    const x = err as { statusCode?: number, statusMessage?: string }
+    const x = err as { statusCode?: number, data?: { statusMessage?: string } }
     state.value = 'error'
-    message.value = x.statusCode && [404, 409, 422, 429, 503].includes(x.statusCode) && x.statusMessage ? x.statusMessage : copy.error
+    message.value = x.statusCode && [404, 409, 422, 429, 503].includes(x.statusCode) && x.data?.statusMessage ? x.data.statusMessage : copy.error
   }
 }
 
@@ -99,9 +103,9 @@ async function cancel() {
     cancelMessage.value = copy.cancelled(r.eventTitle)
   }
   catch (err) {
-    const x = err as { statusCode?: number, statusMessage?: string }
+    const x = err as { statusCode?: number, data?: { statusMessage?: string } }
     cancelState.value = 'error'
-    cancelMessage.value = x.statusCode && [404, 429].includes(x.statusCode) && x.statusMessage ? x.statusMessage : copy.error
+    cancelMessage.value = x.statusCode && [404, 429].includes(x.statusCode) && x.data?.statusMessage ? x.data.statusMessage : copy.error
   }
   // Drop the token from the address as soon as there is an answer, then refresh the spots left.
   history.replaceState(null, '', location.pathname + location.hash)
