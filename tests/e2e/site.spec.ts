@@ -108,6 +108,26 @@ for (const width of WIDTHS) {
   })
 }
 
+// Each screen loads only its own hero photo: the upright crop below 720px, the wide one from 720px.
+for (const [width, height, file] of [[320, 568, 'mobile'], [360, 640, 'mobile'], [390, 844, 'mobile'], [430, 932, 'mobile'], [719, 1024, 'mobile'], [720, 1024, 'desktop'], [1440, 900, 'desktop']] as const) {
+  test(`hero photo at ${width}px is the ${file} crop, fills the width and leaves the slider usable`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height } })
+    const page = await context.newPage()
+    const images: string[] = []
+    page.on('request', r => { if (r.url().includes('/images/hero/')) images.push(r.url()) })
+    await page.goto('/')
+    const photo = page.locator('.hero-photo')
+    await expect(photo).toBeVisible()
+    await expect.poll(() => images.length).toBeGreaterThan(0)
+    expect(images.every(u => u.includes(file === 'mobile' ? '-mobile-' : '-desktop-')), images.join()).toBe(true)
+    const box = await photo.boundingBox()
+    expect(box?.width).toBe(width)
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeCloseTo(height, 0)
+    await expect(page.getByLabel('How loud is your Go?')).toBeEnabled()
+    await context.close()
+  })
+}
+
 test('touch targets in header and hero are at least 44px tall', async ({ page }) => {
   await page.goto('/')
   // Let the one-off page-load sequence finish (it scales elements in) before measuring.

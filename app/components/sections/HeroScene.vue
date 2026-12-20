@@ -21,8 +21,9 @@ const blobs: DriftBlob[] = [
     <div class="stage">
       <DriftField :blobs="blobs" />
 
-      <!-- Decorative photo over the lemon ground, 720px and up only; lemon and the drift field stay as
-           the fallback and as the mobile treatment. A CSS background, so phones never download it. -->
+      <!-- Decorative photo over the lemon ground: the wide courtyard from 720px, the upright crop on phones.
+           A CSS background per breakpoint, so each screen downloads only its own file; lemon and the drift
+           field stay as the fallback. -->
       <div class="hero-photo" aria-hidden="true" />
 
       <div class="mark-wrap moving">
@@ -54,19 +55,29 @@ const blobs: DriftBlob[] = [
   --h: clamp(0, calc(var(--p) / .45), 1);
   --k: clamp(0, calc((var(--p) - .25) / .45), 1);
 }
-/* Full width, anchored to the bottom, so the faces at both sides stay in view; the top fades into the
-   lemon so the wordmark, descriptor and slider sit on the colour ground. It fades back as the statement
-   arrives, so the statement stays readable. */
-.hero-photo { display: none; }
+/* The photo fades back as the statement arrives, so the statement stays readable.
+   Phones: the upright crop, full width, anchored to the bottom so both faces stay whole. It covers at
+   most 62% of the screen; on short screens the wall above the heads is cropped, never the people. The
+   wall fades into the lemon so the wordmark sits on colour. 1x screens get the 800px file (41 KB),
+   2x and up the 1122px one (73 KB). */
+.hero-photo {
+  position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  height: min(calc(100vw * 1402 / 1122), 62%);
+  background: url('/images/hero/02-gofleeks-web-hero-mobile-courtyard-1122.webp') 50% 100% / cover no-repeat;
+  background-image: image-set(url('/images/hero/02-gofleeks-web-hero-mobile-courtyard-800.webp') 1x, url('/images/hero/02-gofleeks-web-hero-mobile-courtyard-1122.webp') 2x);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+}
+.scenes-on .hero-photo { opacity: calc(1 - var(--k) * .6); }
+/* 720px and up: the wide courtyard, full width, anchored to the bottom, so the faces at both sides stay
+   in view; the top fades into the lemon so the wordmark, descriptor and slider sit on the colour ground. */
 @media (min-width: 720px) {
   .hero-photo {
-    display: block; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
     height: min(calc(100vw * 724 / 2172), 52%);
     background: url('/images/hero/01-gofleeks-web-hero-desktop-courtyard.webp') 50% 60% / cover no-repeat;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
     mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
   }
-  .scenes-on .hero-photo { opacity: calc(1 - var(--k) * .6); }
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
