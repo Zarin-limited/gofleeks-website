@@ -56,7 +56,7 @@ import { site } from '~/content/site'
   .site-header { top: 8px; padding-top: 8px; }
   .bar { padding-left: 14px; gap: 8px; }
   /* The hero shows the full wordmark; the bar keeps the mark so the section links fit. */
-  .home-word { display: none; }
+  .home .home-word { display: none; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }
   .nav { gap: 0; }

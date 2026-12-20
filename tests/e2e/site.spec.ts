@@ -44,8 +44,13 @@ test('every in-page link points at an existing section', async ({ page }) => {
   const hrefs = await page.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')!))
   expect(hrefs.length).toBeGreaterThan(0)
   for (const href of hrefs) await expect(page.locator(href), href).toHaveCount(1)
-  const external = await page.locator('a[href]:not([href^="#"])').count()
-  expect(external).toBe(0)
+  const pages = await page.locator('a[href]:not([href^="#"])').evaluateAll(as => as.map(a => a.getAttribute('href')!))
+  expect(pages.sort()).toEqual(['/child-safety', '/community-guidelines', '/delete-account', '/privacy', '/support', '/terms'])
+  for (const path of pages) {
+    const response = await page.request.get(path)
+    expect(response.status(), path).toBe(200)
+    expect(await response.text(), path).toContain('<article')
+  }
 })
 
 test('the Go slider works from the keyboard and keeps the spelling', async ({ page }) => {
@@ -418,3 +423,14 @@ test('events: the cancel link asks before it cancels', async ({ page }) => {
   expect(sent).toEqual([{ token: 'abcdefghijklmnopqrstuvwx' }])
   expect(new URL(page.url()).search).toBe('')
 })
+
+for (const path of ['/privacy', '/terms', '/support']) {
+  test(`${path} identifies the operator and its business address`, async ({ page }) => {
+    await page.goto(path)
+    const article = page.getByRole('article')
+    await expect(article).toContainText('ZARAIN LIMITED')
+    await expect(article).toContainText('10 Oke-ola Street, Ilaje Bus Stop, Ojo Local Government Area, Lagos State, Nigeria')
+    await expect(article).not.toContainText('[To confirm')
+    await expect(article).not.toContainText('{{')
+  })
+}

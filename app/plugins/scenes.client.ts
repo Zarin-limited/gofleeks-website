@@ -124,9 +124,11 @@ export default defineNuxtPlugin(() => {
         fading: Array.from(el.querySelectorAll<HTMLElement>('[data-inert-after]'))
           .map(f => ({ el: f, after: Number(f.dataset.inertAfter) })),
       }))
-    // Opened with #fleeks or #fleekers in the address: start on the settled frame.
-    landOn(decodeURIComponent(window.location.hash.slice(1)), 'instant')
-    snap() // land in the right place on load or reload mid-page, without animating
+    snap()
+    // Nuxt restores the original fragment after mounting the prerendered route.
+    onNuxtReady(() => {
+      if (landOn(window.location.hash.slice(1), 'instant')) snap()
+    })
     document.addEventListener('click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
       const link = (e.target as Element | null)?.closest?.('a[href^="#"]')

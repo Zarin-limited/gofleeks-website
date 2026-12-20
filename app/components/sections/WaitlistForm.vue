@@ -25,10 +25,10 @@ async function submit() {
     message.value = copy.success
   }
   catch (err) {
-    const e = err as { statusCode?: number, statusMessage?: string }
+    const e = err as { statusCode?: number, data?: { statusMessage?: string } }
     state.value = 'error'
     // Only show the server's own messages for the cases it words for people.
-    message.value = e.statusCode && [422, 429, 503].includes(e.statusCode) && e.statusMessage ? e.statusMessage : copy.error
+    message.value = e.statusCode && [422, 429, 503].includes(e.statusCode) && e.data?.statusMessage ? e.data.statusMessage : copy.error
   }
 }
 </script>
