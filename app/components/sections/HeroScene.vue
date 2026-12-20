@@ -130,7 +130,8 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 :root:not(.scenes-on) .control { opacity: 1; }
 
 @media (max-width: 719px) {
-  .mark-wrap { justify-content: center; gap: 18px; padding-top: 84px; transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
+  /* Copy at the top, people at the bottom: the photo leaves its upper wall for the copy. */
+  .mark-wrap { justify-content: flex-start; gap: 18px; padding-top: 84px; transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
   .lockup { --wm-u: min(13.6vw, 96px); --mark-size: calc(var(--wm-u) * 1.15); flex-direction: column; gap: 10px; }
   .lock-word.wide { display: none; }
   .lock-word.narrow { display: inline-flex; }
