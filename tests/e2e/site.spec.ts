@@ -455,11 +455,12 @@ test('events: the cancel link asks before it cancels', async ({ page }) => {
 })
 
 for (const path of ['/privacy', '/terms', '/support']) {
-  test(`${path} identifies the operator and its business address`, async ({ page }) => {
+  test(`${path} identifies the operator and shows no postal address`, async ({ page }) => {
     await page.goto(path)
     const article = page.getByRole('article')
     await expect(article).toContainText('ZARAIN LIMITED')
-    await expect(article).toContainText('10 Oke-ola Street, Ilaje Bus Stop, Ojo Local Government Area, Lagos State, Nigeria')
+    await expect(article).not.toContainText('Oke-ola')
+    await expect(article).not.toContainText(/business address/i)
     await expect(article).not.toContainText('[To confirm')
     await expect(article).not.toContainText('{{')
   })
