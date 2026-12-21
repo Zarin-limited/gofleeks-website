@@ -81,7 +81,8 @@ const blobs: DriftBlob[] = [
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(20px, 3vh, 36px); padding: 96px var(--gutter) 40px;
+  gap: clamp(20px, 3vh, 36px); padding: max(96px, calc(var(--header-h, 0px) + 24px)) var(--gutter) 40px;
+  transition: padding-top .3s var(--ease-out);
   transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .5));
   transform-origin: 50% 40%; opacity: calc(1 - var(--h) * 1.15);
 }
@@ -131,7 +132,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 
 @media (max-width: 719px) {
   /* Copy at the top, people at the bottom: the photo leaves its upper wall for the copy. */
-  .mark-wrap { justify-content: flex-start; gap: 18px; padding-top: 84px; transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
+  .mark-wrap { justify-content: flex-start; gap: 18px; padding-top: max(84px, calc(var(--header-h, 0px) + 16px)); transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
   .lockup { --wm-u: min(13.6vw, 96px); --mark-size: calc(var(--wm-u) * 1.15); flex-direction: column; gap: 10px; }
   .lock-word.wide { display: none; }
   .lock-word.narrow { display: inline-flex; }
