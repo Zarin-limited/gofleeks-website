@@ -14,7 +14,7 @@
 export const policyBlanks = {
   effectiveDate: { value: '19 December 2026', label: 'effective date' },
   supportEmail: { value: 'Zarainltd@gmail.com', label: 'support email' },
-  contactPhone: { value: '0816398917', label: 'corporate communication number (Lagos office)' },
+  contactPhone: { value: '+2348163989617', label: 'corporate communication number (Lagos office)' },
   privacyEmail: { value: 'Zarainltd@gmail.com', label: 'privacy contact / Data Protection Officer email' },
   dataLocations: { value: 'Europe', label: 'countries or regions of servers and storage' },
   emailProvider: { value: 'Brevo, with Gmail as a fallback', label: 'email provider (Brevo, with Gmail as fallback)' },
