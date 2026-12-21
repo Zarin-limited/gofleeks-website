@@ -461,6 +461,7 @@ for (const path of ['/privacy', '/terms', '/support']) {
     await expect(article).toContainText('ZARAIN LIMITED')
     await expect(article).not.toContainText('Oke-ola')
     await expect(article).not.toContainText(/business address/i)
+    await expect(article).toContainText('corporate communication number +2348163989617 for our Nigeria-lagos office')
     await expect(article).not.toContainText('[To confirm')
     await expect(article).not.toContainText('{{')
   })
