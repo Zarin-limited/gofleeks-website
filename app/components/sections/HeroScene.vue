@@ -21,8 +21,9 @@ const blobs: DriftBlob[] = [
     <div class="stage">
       <DriftField :blobs="blobs" />
 
-      <!-- Decorative photo over the lemon ground, 720px and up only; lemon and the drift field stay as
-           the fallback and as the mobile treatment. A CSS background, so phones never download it. -->
+      <!-- Decorative photo over the lemon ground: the wide courtyard from 720px, the upright crop on phones.
+           A CSS background per breakpoint, so each screen downloads only its own file; lemon and the drift
+           field stay as the fallback. -->
       <div class="hero-photo" aria-hidden="true" />
 
       <div class="mark-wrap moving">
@@ -54,23 +55,34 @@ const blobs: DriftBlob[] = [
   --h: clamp(0, calc(var(--p) / .45), 1);
   --k: clamp(0, calc((var(--p) - .25) / .45), 1);
 }
-/* Full width, anchored to the bottom, so the faces at both sides stay in view; the top fades into the
-   lemon so the wordmark, descriptor and slider sit on the colour ground. It fades back as the statement
-   arrives, so the statement stays readable. */
-.hero-photo { display: none; }
+/* The photo fades back as the statement arrives, so the statement stays readable.
+   Phones: the upright crop, full width, anchored to the bottom so both faces stay whole. It covers at
+   most 62% of the screen; on short screens the wall above the heads is cropped, never the people. The
+   wall fades into the lemon so the wordmark sits on colour. 1x screens get the 800px file (41 KB),
+   2x and up the 1122px one (73 KB). */
+.hero-photo {
+  position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  height: min(calc(100vw * 1402 / 1122), 62%);
+  background: url('/images/hero/02-gofleeks-web-hero-mobile-courtyard-1122.webp') 50% 100% / cover no-repeat;
+  background-image: image-set(url('/images/hero/02-gofleeks-web-hero-mobile-courtyard-800.webp') 1x, url('/images/hero/02-gofleeks-web-hero-mobile-courtyard-1122.webp') 2x);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+}
+.scenes-on .hero-photo { opacity: calc(1 - var(--k) * .6); }
+/* 720px and up: the wide courtyard, full width, anchored to the bottom, so the faces at both sides stay
+   in view; the top fades into the lemon so the wordmark, descriptor and slider sit on the colour ground. */
 @media (min-width: 720px) {
   .hero-photo {
-    display: block; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
     height: min(calc(100vw * 724 / 2172), 52%);
     background: url('/images/hero/01-gofleeks-web-hero-desktop-courtyard.webp') 50% 60% / cover no-repeat;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
     mask-image: linear-gradient(to bottom, transparent 0, #000 40%);
   }
-  .scenes-on .hero-photo { opacity: calc(1 - var(--k) * .6); }
 }
 .mark-wrap {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: clamp(20px, 3vh, 36px); padding: 96px var(--gutter) 40px;
+  gap: clamp(20px, 3vh, 36px); padding: max(96px, calc(var(--header-h, 0px) + 24px)) var(--gutter) 40px;
+  transition: padding-top .3s var(--ease-out);
   transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .5));
   transform-origin: 50% 40%; opacity: calc(1 - var(--h) * 1.15);
 }
@@ -119,7 +131,8 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 :root:not(.scenes-on) .control { opacity: 1; }
 
 @media (max-width: 719px) {
-  .mark-wrap { justify-content: center; gap: 18px; padding-top: 84px; transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
+  /* Copy at the top, people at the bottom: the photo leaves its upper wall for the copy. */
+  .mark-wrap { justify-content: flex-start; gap: 18px; padding-top: max(84px, calc(var(--header-h, 0px) + 16px)); transform: translateY(calc(var(--h) * -30vh)) scale(calc(1 - var(--h) * .55)); }
   .lockup { --wm-u: min(13.6vw, 96px); --mark-size: calc(var(--wm-u) * 1.15); flex-direction: column; gap: 10px; }
   .lock-word.wide { display: none; }
   .lock-word.narrow { display: inline-flex; }

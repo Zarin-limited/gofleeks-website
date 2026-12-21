@@ -1,9 +1,23 @@
 <script setup lang="ts">
 import { site } from '~/content/site'
+
+// The bar floats over the page and takes no room of its own, so the hero fills the first screen.
+// Its height (taller while the event ticket shows) goes into --header-h, so content can keep clear of it.
+const header = ref<HTMLElement | null>(null)
+let resize: ResizeObserver | null = null
+onMounted(() => {
+  const el = header.value
+  if (!el) return
+  const set = () => document.documentElement.style.setProperty('--header-h', `${Math.ceil(el.getBoundingClientRect().bottom)}px`)
+  set()
+  resize = new ResizeObserver(set)
+  resize.observe(el)
+})
+onBeforeUnmount(() => resize?.disconnect())
 </script>
 
 <template>
-  <header class="site-header">
+  <header ref="header" class="site-header">
     <div class="bar">
       <a href="#top" class="home" :aria-label="`${site.name}, back to the top`">
         <BrandMark />
@@ -25,9 +39,10 @@ import { site } from '~/content/site'
 
 <style scoped>
 .site-header {
-  position: sticky; top: 12px; z-index: 10;
-  max-width: var(--max); margin: 0 auto; padding: 12px var(--gutter) 0;
+  position: fixed; top: 12px; left: 0; right: 0; z-index: 10;
+  max-width: var(--max); margin: 0 auto; padding: 12px var(--gutter) 0; pointer-events: none;
 }
+.site-header > * { pointer-events: auto; }
 .bar {
   /* Frosted look without a live backdrop blur: the header floats over moving content the whole
      way down, and re-blurring it every frame was the biggest cause of dropped frames. */
