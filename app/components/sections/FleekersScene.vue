@@ -14,6 +14,7 @@ const blobs: DriftBlob[] = [
   <section id="fleekers" class="scene fleekers" data-scene data-land="0.32" aria-labelledby="fleekers-title" style="--len: 220vh">
     <div class="stage">
       <div class="panel">
+        <div class="night" aria-hidden="true" />
         <DriftField :blobs="blobs" />
         <div class="inner">
           <div class="copy moving">
@@ -47,6 +48,8 @@ const blobs: DriftBlob[] = [
   position: absolute; inset: 0; background: var(--bottle); color: var(--pale);
   clip-path: inset(calc((1 - var(--o)) * 16%) calc((1 - var(--o)) * 12%) round calc((1 - var(--o)) * 56px));
 }
+/* The night photo drifts closer as the panel opens, faded so the words stay readable. */
+.night { position: absolute; inset: 0; background: url('/photos/place-night.webp') 50% 30% / cover no-repeat; opacity: .28; scale: calc(1.18 - var(--open) * .12 - var(--b2) * .04); }
 .inner {
   position: relative; height: 100%; max-width: var(--max); margin-inline: auto; padding: 96px var(--gutter) 48px;
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: center;

@@ -32,9 +32,15 @@ useHead({
     <SiteHeader />
     <main id="main">
       <HeroScene />
+      <TermBand />
+      <EnergySection />
       <PostsScene />
+      <FiveWays />
+      <PlacesSection />
+      <AudiencePick />
       <FleekersScene />
       <GofleekersScene />
+      <LaunchBanner />
       <LaunchSection />
       <EventsSection />
     </main>

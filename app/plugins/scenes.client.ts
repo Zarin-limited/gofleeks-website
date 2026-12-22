@@ -127,7 +127,11 @@ export default defineNuxtPlugin(() => {
     snap()
     // Nuxt restores the original fragment after mounting the prerendered route.
     onNuxtReady(() => {
-      if (landOn(window.location.hash.slice(1), 'instant')) snap()
+      const land = () => { if (landOn(window.location.hash.slice(1), 'instant')) snap() }
+      land()
+      // Late fonts change the height of what sits above, so land again unless the visitor has moved.
+      const at = window.scrollY
+      document.fonts.ready.then(() => { if (Math.abs(window.scrollY - at) < 2) land() })
     })
     document.addEventListener('click', (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return

@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { site } from '~/content/site'
 
-const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360 }))
+// Every other place in the ring is a photo.
+const photos = ['words', 'photo', 'video', 'voice', 'song'].map(n => `url('/photos/way-${n}.webp') center / cover`)
+const ring = makeTiles(14).map((t, i, all) => ({ ...t, photo: i % 2 ? undefined : photos[(i / 2) % photos.length], a: (i / all.length) * 360 }))
 </script>
 
 <template>
-  <section id="gofleekers" class="scene gofleekers" data-scene aria-labelledby="gofleekers-title" style="--len: 200vh">
+  <section id="gofleekers" class="scene gofleekers" data-scene data-land="0.65" aria-labelledby="gofleekers-title" style="--len: 200vh">
     <div class="stage">
       <div class="ring moving" aria-hidden="true">
         <div
           v-for="(t, i) in ring"
           :key="i"
           class="dot moving"
-          :style="{ background: t.bg, color: t.fg, '--ang': `${t.a}deg` }"
+          :class="{ face: t.photo }"
+          :style="{ background: t.photo ?? t.bg, color: t.fg, '--ang': `${t.a}deg` }"
         >
-          <TileGlyph :kind="t.kind" />
+          <TileGlyph v-if="!t.photo" :kind="t.kind" />
         </div>
       </div>
       <div class="center">
@@ -27,10 +30,11 @@ const ring = makeTiles(14).map((t, i, all) => ({ ...t, a: (i / all.length) * 360
 
 <style scoped>
 .gofleekers {
-  --g: clamp(0, calc(var(--p) / .5), 1);
+  --g: clamp(0, calc(.35 + var(--p) / .5), 1);
   --l: clamp(0, calc((var(--p) - .45) / .2), 1);
 }
 .stage { background: var(--lemon); }
+.dot.face { border-radius: 50%; border: 3px solid var(--bottle); }
 .center {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 28px; padding: 96px var(--gutter) 40px; text-align: center;

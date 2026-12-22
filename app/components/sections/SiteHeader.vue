@@ -5,7 +5,20 @@ import { site } from '~/content/site'
 // Its height (taller while the event ticket shows) goes into --header-h, so content can keep clear of it.
 const header = ref<HTMLElement | null>(null)
 let resize: ResizeObserver | null = null
+// Clear over the hero photo, solid once the page moves. Solid until the script runs, so the
+// links stay readable without it.
+const clear = ref(false)
+const route = useRoute()
+// The hero shows the big logo, so the bar's own appears only once that one has scrolled away.
+const pastLogo = ref(false)
+const onScroll = () => {
+  clear.value = window.scrollY <= 40
+  pastLogo.value = window.scrollY > window.innerHeight * .6
+}
+onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
   const el = header.value
   if (!el) return
   const set = () => document.documentElement.style.setProperty('--header-h', `${Math.ceil(el.getBoundingClientRect().bottom)}px`)
@@ -18,10 +31,9 @@ onBeforeUnmount(() => resize?.disconnect())
 
 <template>
   <header ref="header" class="site-header">
-    <div class="bar">
-      <a href="#top" class="home" :aria-label="`${site.name}, back to the top`">
-        <BrandMark />
-        <BrandWordmark class="home-word" go-color="var(--bottle)" fleeks-color="var(--leaf)" label="" />
+    <div class="bar" :class="{ clear }">
+      <a href="#top" class="home" :class="{ away: route.path === '/' && !pastLogo }" :aria-label="`${site.name}, back to the top`">
+        <BrandWordmark class="home-word" go-color="var(--pale)" fleeks-color="var(--lemon)" label="" />
       </a>
       <nav aria-label="Sections" class="nav">
         <a href="#fleeks" class="nav-link">Fleeks</a>
@@ -46,32 +58,43 @@ onBeforeUnmount(() => resize?.disconnect())
 .bar {
   /* Frosted look without a live backdrop blur: the header floats over moving content the whole
      way down, and re-blurring it every frame was the biggest cause of dropped frames. */
-  background: rgba(238, 249, 170, .94); border: 1px solid rgba(255, 255, 255, .7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 12px 32px rgba(22, 33, 11, .16);
+  background: rgba(11, 17, 7, .86); color: var(--pale); border: 1px solid rgba(243, 248, 220, .18);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 8px 8px 8px 22px; border-radius: 999px; font-weight: 600; position: relative;
 }
 .home {
-  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: var(--bottle);
-  --mark-size: 28px; --wm-u: 9.6px;
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; color: var(--lemon);
+  --wm-u: 11px;
 }
-.nav { display: flex; gap: 4px; font-size: 16px; }
+.home { transition: opacity .3s; }
+.home.away { opacity: 0; pointer-events: none; }
+.home.away:focus-visible { opacity: 1; }
+.nav { display: flex; flex: 1; gap: 4px; font-size: 16px; }
+.nav-link.launch { margin-left: auto; }
+.bar.clear { background: transparent; border-color: transparent; box-shadow: none; }
+.bar { transition: background .3s, border-color .3s; }
+@media (prefers-reduced-motion: reduce) { .bar, .home { transition: none; } }
+/* Desktop: links left, wordmark centred, launch button right. */
+@media (min-width: 720px) {
+  .bar { padding-left: 8px; }
+  .home { position: absolute; left: 50%; translate: -50% 0; }
+}
 .nav-link {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
   border-radius: 999px; text-decoration: none;
 }
-.nav-link:hover { background: rgba(255, 255, 255, .35); }
-.nav-link.launch { background: var(--bottle); color: var(--lemon); }
-.nav-link.launch:hover { background: #24321A; }
+.nav-link:hover { background: rgba(243, 248, 220, .14); }
+.nav-link.launch { background: var(--lemon); color: var(--bottle); }
+.nav-link.launch:hover { background: #E4FA6A; }
 .narrow-only { display: none; }
 @media (max-width: 899px) {
-  .home-word { --wm-u: 8.4px; }
+  .home-word { --wm-u: 9.4px; }
 }
 @media (max-width: 719px) {
   .site-header { top: 8px; padding-top: 8px; }
   .bar { padding-left: 14px; gap: 8px; }
-  /* The hero shows the full wordmark; the bar keeps the mark so the section links fit. */
-  .home .home-word { display: none; }
+  .home .home-word { --wm-u: 7.6px; }
   .wide-only { display: none; }
   .narrow-only { display: inline; }
   .nav { gap: 0; }

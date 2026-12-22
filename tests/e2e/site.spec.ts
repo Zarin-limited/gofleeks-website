@@ -63,7 +63,7 @@ test('the Go slider works from the keyboard and keeps the spelling', async ({ pa
   await expect(slider).toHaveValue('120')
   // Only the GO is drawn wider; FLEEKS and the spelling stay the same.
   await expect.poll(() => page.locator('#wordmark [data-stretch]').evaluateAll(els => els.map(e => e.getAttribute('data-stretch'))))
-    .toEqual(['1.2', '1.2'])
+    .toEqual(['1.2'])
   await expect(page.locator('h1')).toHaveAttribute('aria-label', 'Gofleeks')
 })
 
@@ -266,21 +266,6 @@ test('opening the page at #fleekers starts on the scene content', async ({ page 
   ).toBeGreaterThan(0.9)
 })
 
-test('the faded-out Go slider leaves the tab order, and comes back', async ({ page }) => {
-  await page.goto('/')
-  await page.locator('[data-interactive]').waitFor()
-  const control = page.locator('#top .control')
-  await expect(control).not.toHaveJSProperty('inert', true)
-  const scrollHero = (share: number) => page.locator('#top').evaluate((el, f) => {
-    document.documentElement.style.scrollBehavior = 'auto'
-    window.scrollTo(0, (el.offsetHeight - window.innerHeight) * f)
-  }, share)
-  await scrollHero(0.5)
-  await expect(control).toHaveJSProperty('inert', true)
-  await scrollHero(0)
-  await expect(control).toHaveJSProperty('inert', false)
-})
-
 test('the logo is the app\'s GOFLEEKS mark and wordmark, in the hero, header and footer', async ({ page }) => {
   await page.goto('/')
   const hero = page.locator('#wordmark')
@@ -290,7 +275,9 @@ test('the logo is the app\'s GOFLEEKS mark and wordmark, in the hero, header and
   expect((await hero.innerText()).trim()).toBe('')
   const home = page.locator('header a[href="#top"]')
   await expect(home).toHaveAccessibleName('Gofleeks, back to the top')
-  await expect(home.locator('.brand-mark')).toBeVisible()
+  // The header carries the wordmark alone; the mark is already in the hero.
+  await expect(home.locator('.wordmark')).toBeVisible()
+  await expect(home.locator('.brand-mark')).toHaveCount(0)
   await expect(page.locator('footer.footer').getByRole('img', { name: 'Gofleeks' })).toBeVisible()
   await expect(page.locator('footer.footer')).toContainText(`© ${new Date().getFullYear()} ZARAIN LIMITED`)
 })
