@@ -106,6 +106,7 @@ export const site = {
     intro: 'Free to attend. No account needed, just your name and email.',
     free: 'Free entry',
     countdown: (days: number) => (days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`),
+    ongoing: (until: string) => `Open until ${until}`,
     fillingFast: 'Filling fast',
     addToCalendar: 'Add to calendar',
     calendarGoogle: 'Google',
