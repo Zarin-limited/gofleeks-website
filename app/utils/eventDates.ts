@@ -18,6 +18,31 @@ export function dateParts(iso: string, timeZone: string) {
   return { weekday: get('weekday'), day: get('day'), month: get('month') }
 }
 
+type Dated = { startsAt: string, endsAt: string | null }
+
+/** True for an event over several days (such as a competition) that has started and not ended. */
+export function isOngoing(e: Dated, timeZone: string, now = new Date()) {
+  return !!e.endsAt && daysUntil(e.startsAt, timeZone, now) < 0 && Date.parse(e.endsAt) > now.getTime()
+}
+
+/** The day to show on the calendar block: the start, or the last day once it's under way. */
+export const shownDay = (e: Dated, timeZone: string, now = new Date()) =>
+  isOngoing(e, timeZone, now) ? e.endsAt! : e.startsAt
+
+/** One line for when it runs: a day with its times, or the first and last day. */
+export function whenLine(e: Dated, timeZone: string, label: string) {
+  const full = new Intl.DateTimeFormat('en-GB', {
+    timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+  })
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', minute: '2-digit' })
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  const start = new Date(e.startsAt)
+  if (!e.endsAt) return `${full.format(start)}, ${label}`
+  const end = new Date(e.endsAt)
+  if (dayKey(start, timeZone) === dayKey(end, timeZone)) return `${full.format(start)}–${time.format(end)}, ${label}`
+  return `${day.format(start)} to ${day.format(end)}`
+}
+
 type CalendarEvent = { title: string, description: string | null, venue: string, startsAt: string, endsAt: string | null }
 
 /** Start and end; with no end time the event is shown as two hours long. */

@@ -381,6 +381,22 @@ const EVENT = {
   venue: 'Yaba, Lagos', startsAt: '2027-01-09T15:00:00Z', endsAt: '2027-01-09T18:00:00Z', spotsLeft: 3, full: false,
 }
 
+test('events: an event over several weeks shows both dates and stays open while it runs', async ({ page }) => {
+  const day = 86_400_000
+  const startsAt = new Date(Date.now() - 3 * day).toISOString()
+  const endsAt = new Date(Date.now() + 60 * day).toISOString()
+  await page.route('**/api/events', route => route.fulfill({
+    json: { items: [{ ...EVENT, title: 'Voice Alive', startsAt, endsAt, spotsLeft: null }] },
+  }))
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const section = page.locator('#events')
+  const until = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short' })
+    .format(new Date(endsAt))
+  await expect(section.getByText(`Open until ${until}`)).toBeVisible()
+  await expect(section.getByText(/\d{4} to .*\d{4}/)).toBeVisible()
+})
+
 test('events: no section without events', async ({ page }) => {
   await page.goto('/')
   await page.locator('[data-interactive]').waitFor()

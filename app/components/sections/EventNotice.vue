@@ -18,7 +18,7 @@ const more = computed(() => Math.max(0, events.value.length - 1))
 const key = computed(() => (next.value ? `gofleeks-event-notice:${next.value.id}` : ''))
 const short = computed(() => {
   if (!next.value) return ''
-  const d = dateParts(next.value.startsAt, copy.timeZone)
+  const d = dateParts(shownDay(next.value, copy.timeZone), copy.timeZone)
   return `${d.weekday} ${d.day} ${d.month}`
 })
 const show = computed(() => ready.value && !!next.value && !dismissed.value && !sectionInView.value)

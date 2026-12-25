@@ -19,12 +19,7 @@ const cancelToken = ref('')
 const cancelState = ref<'ask' | 'sending' | 'done' | 'error'>('ask')
 const cancelMessage = ref('')
 
-const fmt = new Intl.DateTimeFormat('en-GB', {
-  timeZone: copy.timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-})
-const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: copy.timeZone, hour: 'numeric', minute: '2-digit' })
-const when = (e: SiteEvent) =>
-  `${fmt.format(new Date(e.startsAt))}${e.endsAt ? `–${timeFmt.format(new Date(e.endsAt))}` : ''}, ${copy.timeZoneLabel}`
+const when = (e: SiteEvent) => whenLine(e, copy.timeZone, copy.timeZoneLabel)
 
 // During hydration the prerendered route temporarily omits the original query.
 onNuxtReady(() => {
@@ -50,8 +45,14 @@ const blobs: DriftBlob[] = [
   { left: '78%', top: '40%', size: '520px', color: '#D6F23A', dx: '-140px', dy: '-60px', duration: 16, opacity: .16 },
   { left: '40%', top: '75%', size: '420px', color: '#E2A8DC', dx: '80px', dy: '-90px', duration: 21, opacity: .14 },
 ]
-const parts = (e: SiteEvent) => dateParts(e.startsAt, copy.timeZone)
-const countdown = (e: SiteEvent) => copy.countdown(daysUntil(e.startsAt, copy.timeZone, now.value))
+const parts = (e: SiteEvent) => dateParts(shownDay(e, copy.timeZone, now.value), copy.timeZone)
+const countdown = (e: SiteEvent) => {
+  if (isOngoing(e, copy.timeZone, now.value)) {
+    const d = dateParts(e.endsAt!, copy.timeZone)
+    return copy.ongoing(`${d.day} ${d.month}`)
+  }
+  return copy.countdown(daysUntil(e.startsAt, copy.timeZone, now.value))
+}
 const fillingFast = (e: SiteEvent) => !e.full && e.spotsLeft !== null && e.spotsLeft <= 20
 
 // Add to calendar opens a small choice of calendars in place: Google and Outlook open with the
@@ -298,7 +299,8 @@ function keep() {
 .meta { display: grid; gap: 6px; margin: 0; }
 .line { display: flex; gap: 10px; align-items: flex-start; }
 .line svg { flex: none; margin-top: 4px; opacity: .8; }
-.desc { margin: 0; opacity: .85; }
+/* Keeps the line breaks typed in admin, so a list of stages and dates reads as a list. */
+.desc { margin: 0; opacity: .85; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* The tear-off stub: a dashed perforation with a notch cut from each side. */
 .stub {
