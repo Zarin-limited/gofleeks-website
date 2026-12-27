@@ -378,7 +378,7 @@ test('waitlist: shows the server message when the list is not open yet', async (
 
 const EVENT = {
   id: '0193a000-0000-7000-8000-000000000001', title: 'Creators meetup', description: 'Meet other Gofleekers.',
-  venue: 'Yaba, Lagos', startsAt: '2027-01-09T15:00:00Z', endsAt: '2027-01-09T18:00:00Z', spotsLeft: 3, full: false,
+  venue: 'Yaba, Lagos', startsAt: '2099-01-09T15:00:00Z', endsAt: '2099-01-09T18:00:00Z', spotsLeft: 3, full: false,
 }
 
 test('events: an event over several weeks shows both dates and stays open while it runs', async ({ page }) => {
@@ -473,6 +473,26 @@ test('events: the Events page lists events, or says there are none', async ({ pa
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Creators meetup' })).toBeVisible()
   await expect(page.getByRole('link', { name: /See more/ })).toHaveAttribute('href', '/events/creators-meetup')
+})
+
+test('events: the Events page shows the whole poster, or the date when it cannot load', async ({ page }) => {
+  await page.route('**/api/events', route => route.fulfill({
+    json: { items: [{ ...EVENT, slug: 'creators-meetup', poster: '1735' }] },
+  }))
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="627"><rect width="1600" height="627" fill="orange"/></svg>'
+  await page.route('**/api/events/*/poster*', route => route.fulfill({ contentType: 'image/svg+xml', body: svg }))
+  await page.goto('/events')
+  const poster = page.locator('.art img:not(.waiting)')
+  await expect(poster).toBeVisible()
+  const box = (await poster.boundingBox())!
+  expect(box.width / box.height).toBeCloseTo(1600 / 627, 1)
+
+  await page.route('**/api/events/*/poster*', route => route.fulfill({ status: 404, body: '' }))
+  await page.reload()
+  await expect(page.locator('.art')).toContainText('9 Jan')
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page.getByLabel('Your name')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('events: the cancel link asks before it cancels', async ({ page }) => {

@@ -5,11 +5,12 @@ import { eventPath, posterUrl, type SiteEvent } from '~/composables/useSiteEvent
 type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
 
 /**
- * One event as a tear-off ticket: on the home page and the Events page as a short card (`card`,
+ * One event as a tear-off ticket: on the home page as a short card (`card`,
  * the first one wide as `feature`), and on the event's own page as its side panel (`page`), with
  * the sign-up form opening in place. Cards leave the description to the event page.
+ * The Events page uses `list`: a plain row, the whole poster beside the details and no ticket.
  */
-const props = withDefaults(defineProps<{ event: SiteEvent, variant?: 'card' | 'page', feature?: boolean }>(), {
+const props = withDefaults(defineProps<{ event: SiteEvent, variant?: 'card' | 'page' | 'list', feature?: boolean }>(), {
   variant: 'card', feature: false,
 })
 const emit = defineEmits<{ registered: [] }>()
@@ -18,6 +19,7 @@ const copy = site.events
 const { openId } = useSiteEvents()
 const e = computed(() => props.event)
 const page = computed(() => props.variant === 'page')
+const list = computed(() => props.variant === 'list')
 const now = ref(new Date())
 onMounted(() => { now.value = new Date() })
 
@@ -42,6 +44,10 @@ const fillingFast = computed(() => !ended.value && !e.value.full && e.value.spot
 const poster = computed(() => posterUrl(e.value))
 const more = computed(() => (page.value ? null : eventPath(e.value)))
 const isOpen = computed(() => openId.value === e.value.id)
+// List rows: a poster that can't load gives way to the date, like an event without one.
+const posterState = ref<'loading' | 'ready' | 'failed'>('loading')
+watch(poster, () => { posterState.value = 'loading' })
+const running = computed(() => !ended.value && isOngoing(e.value, copy.timeZone, now.value))
 
 // The header notice can open an event's form; reset the form state whenever this one opens.
 watch(isOpen, (open) => {
@@ -113,25 +119,44 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 <template>
   <component
     :is="page ? 'div' : 'li'"
-    class="ticket" :class="{ feature, open: isOpen, page, ended, 'has-poster': !!poster && !page }"
+    :class="[list ? 'row' : 'ticket', { feature, open: isOpen, page, ended, 'has-poster': !!poster && !page && !list }]"
   >
-    <div class="date" aria-hidden="true">
+    <component :is="more ? 'a' : 'div'" v-if="list" :href="more ?? undefined" class="art" :tabindex="more ? -1 : undefined" aria-hidden="true">
+      <img
+        v-if="poster && posterState !== 'failed'" :src="poster" alt="" decoding="async" :class="{ waiting: posterState === 'loading' }"
+        @load="posterState = 'ready'" @error="posterState = 'failed'"
+      >
+      <span v-else class="art-date">
+        <span>{{ running ? copy.until : parts.weekday }}</span>
+        <span class="art-day display">{{ parts.day }} {{ parts.month }}</span>
+      </span>
+    </component>
+    <div v-else class="date" aria-hidden="true">
       <span class="wd">{{ parts.weekday }}</span>
       <span class="day display">{{ parts.day }}</span>
       <span class="mo">{{ parts.month }}</span>
     </div>
 
     <div class="body">
-      <div class="chips">
+      <p v-if="list" class="status">
+        <span v-if="!ended" class="free">{{ copy.free }}</span>
+        <span>{{ countdown }}</span>
+        <span v-if="fillingFast" class="hot-text">{{ copy.fillingFast }}</span>
+      </p>
+      <div v-else class="chips">
         <span v-if="!ended" class="chip lemon">{{ copy.free }}</span>
         <span class="chip" :class="{ over: ended }">{{ countdown }}</span>
         <span v-if="fillingFast" class="chip hot">{{ copy.fillingFast }}</span>
       </div>
-      <component :is="page ? 'h1' : 'h3'" class="event-title display">
+      <component :is="page ? 'h1' : list ? 'h2' : 'h3'" class="event-title display">
         <a v-if="more" :href="more" class="title-link">{{ e.title }}</a>
         <template v-else>{{ e.title }}</template>
       </component>
-      <p class="meta">
+      <p v-if="list" class="facts">
+        <span class="facts-when">{{ when }}</span>
+        <span>{{ e.venue }}</span>
+      </p>
+      <p v-else class="meta">
         <span class="line">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 6v4.2l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
           {{ when }}
@@ -143,11 +168,11 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
       </p>
     </div>
 
-    <a v-if="poster && !page" :href="more ?? undefined" class="thumb" :tabindex="more ? -1 : undefined" aria-hidden="true">
+    <a v-if="poster && !page && !list" :href="more ?? undefined" class="thumb" :tabindex="more ? -1 : undefined" aria-hidden="true">
       <img :src="poster" alt="" width="240" height="240" loading="lazy" decoding="async">
     </a>
 
-    <div class="stub">
+    <div :class="list ? 'aside' : 'stub'">
       <p v-if="ended" class="spots">{{ copy.ended }}</p>
       <p v-else-if="e.full" class="spots">{{ copy.full }}</p>
       <p v-else-if="e.spotsLeft !== null" class="spots"><strong>{{ copy.spotsLeft(e.spotsLeft) }}</strong></p>
@@ -167,16 +192,16 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
         >
           {{ isOpen ? copy.close : e.full ? copy.openFull : copy.open }}
         </button>
-        <a v-if="more" :href="more" class="button ghost">
+        <a v-if="more" :href="more" :class="list ? 'quiet' : 'button ghost'">
           {{ copy.seeMore }}<span class="sr-only">: {{ e.title }}</span>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </a>
         <button
           v-if="!ended"
-          class="button ghost" type="button" :aria-expanded="calendarOpen" :aria-controls="`cal-${e.id}`"
+          :class="list ? 'quiet' : 'button ghost'" type="button" :aria-expanded="calendarOpen" :aria-controls="`cal-${e.id}`"
           @click="calendarOpen = !calendarOpen"
         >
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          <svg v-if="!list" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
           {{ copy.addToCalendar }}
           <svg class="chev" :class="{ up: calendarOpen }" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
@@ -328,6 +353,50 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 .page .actions .button { justify-content: center; width: 100%; }
 .page .actions .button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 .page .spots { font-size: 20px; font-family: var(--display); font-stretch: 80%; }
+
+/* ---------- Events page row ----------
+   The poster is shown whole, whatever its shape, and takes up to 58% of the row. */
+.row {
+  display: grid; grid-template-columns: fit-content(58%) minmax(0, 1fr); grid-template-rows: auto 1fr;
+  column-gap: clamp(32px, 4vw, 64px); row-gap: 28px; padding-block: clamp(36px, 4vw, 56px); border-top: 1px solid rgba(243, 248, 220, .2);
+}
+.art { grid-row: 1 / 3; align-self: start; display: block; min-width: 0; color: inherit; text-decoration: none; }
+.art img { display: block; max-width: 100%; width: auto; height: auto; max-height: 560px; border-radius: 14px; }
+.art img.waiting, .art-date { width: 900px; max-width: 100%; aspect-ratio: 1600 / 627; background: rgba(243, 248, 220, .07); }
+.art-date { display: grid; align-content: center; gap: 10px; padding: clamp(20px, 3vw, 44px); border-radius: 14px; font-weight: 700; }
+.art-day { color: var(--lemon); font-weight: 900; font-stretch: 70%; font-size: clamp(56px, 9vw, 128px); line-height: .82; white-space: nowrap; }
+.row .body { gap: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-weight: 700; }
+.free { color: var(--lemon); }
+.hot-text { color: var(--orchid); }
+.row .event-title { color: var(--pale); font-stretch: 72%; font-size: clamp(40px, 4.6vw, 68px); line-height: .92; text-wrap: balance; }
+.facts { display: grid; gap: 2px; margin: 0; }
+.facts-when { font-weight: 700; }
+.facts span:last-child { opacity: .82; text-wrap: pretty; }
+.aside { align-self: start; display: grid; gap: 14px; min-width: 0; }
+.row .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
+.row .actions .button { width: auto; padding-inline: 34px; }
+.quiet {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--pale); font: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px;
+}
+.quiet:hover { color: var(--lemon); }
+.row .cal { display: flex; flex-wrap: wrap; }
+.row .cal-link { white-space: nowrap; }
+.row .form { margin-top: 8px; background: none; border: 0; border-top: 1px solid rgba(243, 248, 220, .2); border-radius: 0; padding: 28px 0 0; }
+@media (max-width: 899px) {
+  .row { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 22px; padding-block: 28px 36px; }
+  .art { grid-row: auto; }
+  .art img { max-height: 70svh; }
+  .art img.waiting, .art-date { width: 100%; }
+}
+@media (max-width: 599px) {
+  .row .event-title { font-size: clamp(38px, 11.5vw, 54px); }
+  .row .actions { justify-content: space-between; }
+  .row .form { margin-inline: 0; padding: 24px 0 0; }
+  .row .actions .button { width: 100%; }
+  .row .cal { display: grid; }
+}
 
 /* ---------- Calendar choice ---------- */
 .chev { transition: transform .25s var(--ease-out); }
