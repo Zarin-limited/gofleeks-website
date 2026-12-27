@@ -4,6 +4,9 @@ import { checkSubmission } from './waitlist'
 export const NAME_MAX = 100
 const WHATSAPP_RE = /^\+?\d{7,15}$/
 export const CANCEL_TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/
+/** An event page's address part: lowercase words joined by hyphens. */
+export const EVENT_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+export const EVENT_SLUG_MAX = 80
 export const EVENT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export type RsvpInput = {

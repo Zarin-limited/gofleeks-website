@@ -9,6 +9,8 @@ let resize: ResizeObserver | null = null
 // links stay readable without it.
 const clear = ref(false)
 const route = useRoute()
+// The Events link shows only while there are upcoming events (the notice below loads them).
+const { events } = useSiteEvents()
 // The hero shows the big logo, so the bar's own appears only once that one has scrolled away.
 const pastLogo = ref(false)
 const onScroll = () => {
@@ -38,6 +40,7 @@ onBeforeUnmount(() => resize?.disconnect())
       <nav aria-label="Sections" class="nav">
         <a href="#fleeks" class="nav-link">Fleeks</a>
         <a href="#fleekers" class="nav-link">Fleekers</a>
+        <a v-if="events.length" href="/events" class="nav-link">{{ site.events.navLink }}</a>
         <a href="#launch" class="nav-link launch">
           <span class="wide-only">{{ site.launchStatus }}</span>
           <span class="narrow-only">Soon<span class="sr-only"> on Android</span></span>

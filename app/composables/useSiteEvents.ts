@@ -2,7 +2,20 @@
 export type SiteEvent = {
   id: string, title: string, description: string | null, venue: string,
   startsAt: string, endsAt: string | null, spotsLeft: number | null, full: boolean,
+  /** The event page is /events/<slug>. Missing until the API has event pages. */
+  slug?: string,
+  /** Changes when the poster does; null or missing when there is none. */
+  poster?: string | null,
+  /** Over: its page still opens, but sign-up is closed. */
+  ended?: boolean,
 }
+
+/** Where the event's poster is served from this site, or null without one. */
+export const posterUrl = (e: Pick<SiteEvent, 'id' | 'poster'>) =>
+  e.poster ? `/api/events/${e.id}/poster?v=${encodeURIComponent(e.poster)}` : null
+
+/** The event's own page, or null when the API doesn't give one yet. */
+export const eventPath = (e: Pick<SiteEvent, 'slug'>) => (e.slug ? `/events/${e.slug}` : null)
 
 let pending: Promise<void> | null = null
 

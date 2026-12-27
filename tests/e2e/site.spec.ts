@@ -441,6 +441,40 @@ test('events: a full event offers its waitlist', async ({ page }) => {
   await expect(section.getByRole('status')).toContainText('on its waitlist')
 })
 
+test('events: a card stays short and links to its own page and poster', async ({ page }) => {
+  await page.route('**/api/events', route => route.fulfill({
+    json: { items: [{ ...EVENT, slug: 'creators-meetup', poster: '1735' }] },
+  }))
+  await page.route('**/api/events/*/poster*', route => route.fulfill({ status: 404, body: '' }))
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const section = page.locator('#events')
+  await expect(section.getByRole('link', { name: /See more/ })).toHaveAttribute('href', '/events/creators-meetup')
+  await expect(section.locator('.thumb img')).toHaveAttribute('src', `/api/events/${EVENT.id}/poster?v=1735`)
+  // The description waits for the event page.
+  await expect(section).not.toContainText('Meet other Gofleekers.')
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events')
+})
+
+test('events: no Events link and no See more without event pages', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Events' })).toHaveCount(0)
+  await page.route('**/api/events', route => route.fulfill({ json: { items: [EVENT] } }))
+  await page.reload()
+  await page.locator('[data-interactive]').waitFor()
+  await expect(page.locator('#events').getByRole('link', { name: /See more/ })).toHaveCount(0)
+})
+
+test('events: the Events page lists events, or says there are none', async ({ page }) => {
+  await page.goto('/events')
+  await expect(page.getByText('No events right now.')).toBeVisible()
+  await page.route('**/api/events', route => route.fulfill({ json: { items: [{ ...EVENT, slug: 'creators-meetup' }] } }))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Creators meetup' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /See more/ })).toHaveAttribute('href', '/events/creators-meetup')
+})
+
 test('events: the cancel link asks before it cancels', async ({ page }) => {
   const sent: unknown[] = []
   await page.route('**/api/events/cancel', async (route) => {
