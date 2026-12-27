@@ -22,6 +22,7 @@ if (import.meta.server && missing.value) {
 
 const poster = computed(() => (e.value ? posterUrl(e.value) : null))
 const ended = computed(() => !!e.value?.ended)
+const about = computed(() => descriptionBlocks(e.value?.description ?? ''))
 const when = computed(() => (e.value ? whenLine(e.value, copy.timeZone, copy.timeZoneLabel) : ''))
 const summary = computed(() => {
   if (!e.value) return copy.notFoundBody
@@ -71,7 +72,7 @@ async function registerFromBar() {
 </script>
 
 <template>
-  <EventsShell :back="{ href: '/events', label: copy.allEvents }">
+  <EventsShell calm :back="{ href: '/events', label: copy.allEvents }">
     <article v-if="e" class="event" :class="{ 'no-poster': !poster }">
       <div class="poster-col">
         <figure v-if="poster" class="poster">
@@ -79,7 +80,12 @@ async function registerFromBar() {
         </figure>
         <section v-if="e.description" class="about" aria-labelledby="about-title">
           <h2 id="about-title" class="display">{{ copy.about }}</h2>
-          <p class="desc">{{ e.description }}</p>
+          <template v-for="(b, i) in about" :key="i">
+            <dl v-if="'rows' in b" class="rows">
+              <div v-for="(row, j) in b.rows" :key="j"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+            </dl>
+            <p v-else class="desc">{{ b.text }}</p>
+          </template>
         </section>
       </div>
       <div ref="panel" class="panel-col">
@@ -111,7 +117,7 @@ async function registerFromBar() {
 .panel-col { position: sticky; top: 20px; min-width: 0; scroll-margin-top: 20px; }
 .poster { margin: 0; }
 .poster img { display: block; max-width: 100%; width: auto; height: auto; max-height: 82svh; border-radius: 14px; }
-.about { display: grid; gap: 16px; padding-top: clamp(24px, 3vw, 36px); border-top: 1px solid rgba(243, 248, 220, .2); }
+.about { display: grid; gap: 24px; }
 .about h2 { margin: 0; font-weight: 900; font-stretch: 75%; font-size: clamp(28px, 2.6vw, 38px); }
 /* Keeps the line breaks typed in admin, so a list of stages and dates reads as a list. */
 .desc { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.6; max-width: 38em; opacity: .88; }
@@ -127,7 +133,10 @@ async function registerFromBar() {
   .event, .event.no-poster { grid-template-columns: minmax(0, 1fr); }
   .event.no-poster .poster-col { order: 0; }
   .poster-col { display: contents; }
-  .poster { order: 0; }
+  .event, .event.no-poster { gap: 40px; }
+  /* Edge to edge, straight under the header. */
+  .poster { order: 0; margin: calc(clamp(24px, 4vw, 56px) * -1) calc(var(--gutter) * -1) -12px; }
+  .poster img { width: 100%; max-height: 75svh; object-fit: cover; border-radius: 0; }
   .panel-col { order: 1; position: static; }
   .about { order: 2; }
   .bar {

@@ -140,7 +140,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 
     <div class="body">
       <p v-if="plain" class="status">
-        <span v-if="!ended" class="free">{{ copy.free }}</span>
+        <span v-if="!ended && !page" class="free">{{ copy.free }}</span>
         <span>{{ countdown }}</span>
         <span v-if="fillingFast" class="hot-text">{{ copy.fillingFast }}</span>
       </p>
@@ -153,7 +153,12 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
         <a v-if="more" :href="more" class="title-link">{{ e.title }}</a>
         <template v-else>{{ e.title }}</template>
       </component>
-      <p v-if="plain" class="facts">
+      <dl v-if="page" class="rows">
+        <div><dt>{{ copy.whenLabel }}</dt><dd>{{ when }}</dd></div>
+        <div><dt>{{ copy.whereLabel }}</dt><dd>{{ e.venue }}</dd></div>
+        <div v-if="!ended"><dt>{{ copy.entryLabel }}</dt><dd>{{ copy.entryFree }}</dd></div>
+      </dl>
+      <p v-else-if="list" class="facts">
         <span class="facts-when">{{ when }}</span>
         <span>{{ e.venue }}</span>
       </p>
@@ -385,6 +390,8 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 @media (max-width: 599px) {
   .plain .event-title { font-size: clamp(38px, 11.5vw, 54px); }
   .plain .actions { justify-content: space-between; }
+  .page { gap: 24px; }
+  .page .event-title { font-size: clamp(44px, 16vw, 72px); line-height: .88; }
   .plain .form { margin-inline: 0; padding: 24px 0 0; }
   .plain .actions .button { width: 100%; }
   .plain .cal { display: grid; }
@@ -392,6 +399,8 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 
 /* The event page's side panel: the same plain look, stacked. */
 .page { display: grid; gap: 28px; }
+.page .status { font-weight: 400; opacity: .82; }
+.page .rows { margin-top: 10px; }
 .page .spots { color: inherit; font-weight: 700; }
 .page .cal-dot { display: none; }
 
