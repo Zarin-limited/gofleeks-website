@@ -56,6 +56,12 @@ const panelInView = ref(true)
 const registered = ref(false)
 const { openId } = useSiteEvents()
 let observer: IntersectionObserver | null = null
+// A link from a card's "Apply now" (…#apply) opens the application straight away.
+onMounted(async () => {
+  if (location.hash !== '#apply' || !e.value || ended.value) return
+  await nextTick()
+  await registerFromBar()
+})
 onMounted(() => {
   if (!panel.value) return
   observer = new IntersectionObserver(([entry]) => { panelInView.value = !!entry?.isIntersecting }, { threshold: 0.2 })
@@ -102,7 +108,7 @@ async function registerFromBar() {
     <Transition name="bar">
       <div v-if="showBar && e" class="bar" role="region" :aria-label="`Register for ${e.title}`">
         <span class="bar-title">{{ e.title }}</span>
-        <button class="bar-button" type="button" @click="registerFromBar">{{ e.full ? copy.openFull : copy.open }}</button>
+        <button class="bar-button" type="button" @click="registerFromBar">{{ e.form === 'audition' ? copy.apply : e.full ? copy.openFull : copy.open }}</button>
       </div>
     </Transition>
   </EventsShell>

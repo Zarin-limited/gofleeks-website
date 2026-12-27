@@ -20,6 +20,18 @@ export default defineEventHandler(async (event) => {
   if (!body || typeof body !== 'object') throw createError({ statusCode: 400, statusMessage: 'Bad request' })
 
   const check = checkRsvp(body)
+  // The audition form's answers and photo go on to the API, which checks every field. Here only
+  // their size, so nobody can push a huge body through this site.
+  const { audition, photo } = body as { audition?: unknown, photo?: unknown }
+  const extra: { audition?: unknown, photo?: string } = {}
+  if (audition !== undefined || photo !== undefined) {
+    if (typeof audition !== 'object' || audition === null || typeof photo !== 'string'
+      || JSON.stringify(audition).length > 40_000 || photo.length > 210_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(photo)) {
+      throw createError({ statusCode: 422, statusMessage: 'Please check your application and try again.' })
+    }
+    extra.audition = audition
+    extra.photo = photo
+  }
   // Bots get a plain refusal with no detail, so the checks can't be probed.
   if (!check.ok && check.reason === 'spam') throw createError({ statusCode: 400, statusMessage: 'Bad request' })
   if (!check.ok) throw createError({ statusCode: 422, statusMessage: check.message })
@@ -31,10 +43,14 @@ export default defineEventHandler(async (event) => {
     ...api,
     method: 'POST',
     headers: { ...api.headers, 'x-client-ip': ip },
-    body: check.rsvp,
+    body: { ...check.rsvp, ...extra },
     timeout: 15_000,
-  }).catch((err: { statusCode?: number, data?: { error?: { message?: string } } }) => {
+  }).catch((err: { statusCode?: number, data?: { error?: { message?: string, issues?: { message?: string }[] } } }) => {
     const status = err.statusCode ?? 0
+    // A form the API turned down: its first reason, in its own words.
+    if (status === 400 && err.data?.error?.issues?.[0]?.message) {
+      throw createError({ statusCode: 422, statusMessage: err.data.error.issues[0].message })
+    }
     // Pass on the API's own words for the cases it words for people.
     if ([404, 409, 429].includes(status)) {
       throw createError({ statusCode: status, statusMessage: err.data?.error?.message ?? 'This event is not open for sign-up.' })

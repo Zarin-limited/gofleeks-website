@@ -8,6 +8,8 @@ export type SiteEvent = {
   poster?: string | null,
   /** Over: its page still opens, but sign-up is closed. */
   ended?: boolean,
+  /** `audition`: the long application on the event's page; missing or `basic`: the short form. */
+  form?: 'basic' | 'audition',
 }
 
 /** Where the event's poster is served from this site, or null without one. */

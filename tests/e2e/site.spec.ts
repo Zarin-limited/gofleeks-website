@@ -502,6 +502,17 @@ test('events: the Events page shows the whole poster, or the date when it cannot
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
+test('events: an audition event sends people to its page to apply', async ({ page }) => {
+  await page.route('**/api/events', route => route.fulfill({
+    json: { items: [{ ...EVENT, slug: 'voice-alive', form: 'audition' }] },
+  }))
+  await page.goto('/')
+  await page.locator('[data-interactive]').waitFor()
+  const section = page.locator('#events')
+  await expect(section.getByRole('link', { name: 'Apply now' })).toHaveAttribute('href', '/events/voice-alive#apply')
+  await expect(section.getByRole('button', { name: 'Register' })).toHaveCount(0)
+})
+
 test('events: the cancel link asks before it cancels', async ({ page }) => {
   const sent: unknown[] = []
   await page.route('**/api/events/cancel', async (route) => {
