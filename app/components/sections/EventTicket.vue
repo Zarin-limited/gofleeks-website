@@ -1,0 +1,412 @@
+<script setup lang="ts">
+import { site } from '~/content/site'
+import { eventPath, posterUrl, type SiteEvent } from '~/composables/useSiteEvents'
+
+type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
+
+/**
+ * One event as a tear-off ticket: on the home page and the Events page as a short card (`card`,
+ * the first one wide as `feature`), and on the event's own page as its side panel (`page`), with
+ * the sign-up form opening in place. Cards leave the description to the event page.
+ */
+const props = withDefaults(defineProps<{ event: SiteEvent, variant?: 'card' | 'page', feature?: boolean }>(), {
+  variant: 'card', feature: false,
+})
+const emit = defineEmits<{ registered: [] }>()
+
+const copy = site.events
+const { openId } = useSiteEvents()
+const e = computed(() => props.event)
+const page = computed(() => props.variant === 'page')
+const now = ref(new Date())
+onMounted(() => { now.value = new Date() })
+
+const form = reactive({ name: '', email: '', whatsapp: '', updatesOptIn: false, website: '' })
+const state = ref<'idle' | 'sending' | 'error'>('idle')
+const message = ref('')
+const result = ref<Result | null>(null)
+let startedAt = 0
+
+const ended = computed(() => e.value.ended ?? Date.parse(e.value.endsAt ?? e.value.startsAt) <= now.value.getTime())
+const when = computed(() => whenLine(e.value, copy.timeZone, copy.timeZoneLabel))
+const parts = computed(() => dateParts(shownDay(e.value, copy.timeZone, now.value), copy.timeZone))
+const countdown = computed(() => {
+  if (ended.value) return copy.endedChip
+  if (isOngoing(e.value, copy.timeZone, now.value)) {
+    const d = dateParts(e.value.endsAt!, copy.timeZone)
+    return copy.ongoing(`${d.day} ${d.month}`)
+  }
+  return copy.countdown(daysUntil(e.value.startsAt, copy.timeZone, now.value))
+})
+const fillingFast = computed(() => !ended.value && !e.value.full && e.value.spotsLeft !== null && e.value.spotsLeft <= 20)
+const poster = computed(() => posterUrl(e.value))
+const more = computed(() => (page.value ? null : eventPath(e.value)))
+const isOpen = computed(() => openId.value === e.value.id)
+
+// The header notice can open an event's form; reset the form state whenever this one opens.
+watch(isOpen, (open) => {
+  if (!open) return
+  state.value = 'idle'
+  message.value = ''
+  startedAt = Date.now()
+})
+
+// Add to calendar opens a small choice of calendars in place: Google and Outlook open with the
+// event filled in, Apple opens the Calendar app's add sheet. Nothing is downloaded.
+const calendarOpen = ref(false)
+const calendarLinks = computed(() => [
+  { key: 'google', label: copy.calendarGoogle, href: googleCalendarUrl(e.value), external: true },
+  { key: 'apple', label: copy.calendarApple, href: `/api/events/${e.value.id}/calendar`, external: false },
+  { key: 'outlook', label: copy.calendarOutlook, href: outlookCalendarUrl(e.value), external: true },
+])
+function onKey(ev: KeyboardEvent) { if (ev.key === 'Escape') calendarOpen.value = false }
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+function toggle() {
+  openId.value = isOpen.value ? null : e.value.id
+}
+
+// Share: the phone's own share sheet where there is one, otherwise the link is copied.
+const shared = ref(false)
+async function share() {
+  const url = location.href.split('#')[0]!.split('?')[0]!
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: e.value.title, text: `${e.value.title} on Gofleeks`, url })
+      return
+    }
+    await navigator.clipboard.writeText(url)
+    shared.value = true
+    setTimeout(() => { shared.value = false }, 2500)
+  }
+  catch { /* closed the share sheet, or copying is blocked */ }
+}
+
+async function register() {
+  if (state.value === 'sending') return
+  if (!form.name.trim()) { state.value = 'error'; message.value = 'Please enter your name.'; return }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
+    state.value = 'error'; message.value = site.waitlist.invalid; return
+  }
+  state.value = 'sending'
+  message.value = ''
+  try {
+    result.value = await $fetch<Result>(`/api/events/${e.value.id}/register`, {
+      method: 'POST',
+      body: { ...form, name: form.name.trim(), email: form.email.trim(), startedAt },
+    })
+    openId.value = null
+    state.value = 'idle'
+    emit('registered')
+  }
+  catch (err) {
+    const x = err as { statusCode?: number, data?: { statusMessage?: string } }
+    state.value = 'error'
+    message.value = x.statusCode && [404, 409, 422, 429, 503].includes(x.statusCode) && x.data?.statusMessage ? x.data.statusMessage : copy.error
+  }
+}
+
+defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e.value.id } })
+</script>
+
+<template>
+  <component
+    :is="page ? 'div' : 'li'"
+    class="ticket" :class="{ feature, open: isOpen, page, ended, 'has-poster': !!poster && !page }"
+  >
+    <div class="date" aria-hidden="true">
+      <span class="wd">{{ parts.weekday }}</span>
+      <span class="day display">{{ parts.day }}</span>
+      <span class="mo">{{ parts.month }}</span>
+    </div>
+
+    <div class="body">
+      <div class="chips">
+        <span v-if="!ended" class="chip lemon">{{ copy.free }}</span>
+        <span class="chip" :class="{ over: ended }">{{ countdown }}</span>
+        <span v-if="fillingFast" class="chip hot">{{ copy.fillingFast }}</span>
+      </div>
+      <component :is="page ? 'h1' : 'h3'" class="event-title display">
+        <a v-if="more" :href="more" class="title-link">{{ e.title }}</a>
+        <template v-else>{{ e.title }}</template>
+      </component>
+      <p class="meta">
+        <span class="line">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 6v4.2l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          {{ when }}
+        </span>
+        <span class="line">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 18s6-5.4 6-10a6 6 0 1 0-12 0c0 4.6 6 10 6 10z" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="10" cy="8" r="2.2" fill="currentColor" /></svg>
+          {{ e.venue }}
+        </span>
+      </p>
+    </div>
+
+    <a v-if="poster && !page" :href="more ?? undefined" class="thumb" :tabindex="more ? -1 : undefined" aria-hidden="true">
+      <img :src="poster" alt="" width="240" height="240" loading="lazy" decoding="async">
+    </a>
+
+    <div class="stub">
+      <p v-if="ended" class="spots">{{ copy.ended }}</p>
+      <p v-else-if="e.full" class="spots">{{ copy.full }}</p>
+      <p v-else-if="e.spotsLeft !== null" class="spots"><strong>{{ copy.spotsLeft(e.spotsLeft) }}</strong></p>
+
+      <div v-if="result" class="pass" role="status">
+        <p>{{ result.status === 'confirmed' ? copy.confirmed : copy.waitlisted }}</p>
+        <p v-if="!result.created" class="small">{{ copy.again }}</p>
+        <p class="small">{{ result.emailed ? copy.emailed : copy.notEmailed }}</p>
+      </div>
+
+      <div class="actions">
+        <button
+          v-if="!result && !ended"
+          :id="`rsvp-btn-${e.id}`"
+          class="button" type="button" :aria-expanded="isOpen" :aria-controls="`rsvp-${e.id}`"
+          @click="toggle"
+        >
+          {{ isOpen ? copy.close : e.full ? copy.openFull : copy.open }}
+        </button>
+        <a v-if="more" :href="more" class="button ghost">
+          {{ copy.seeMore }}<span class="sr-only">: {{ e.title }}</span>
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </a>
+        <button
+          v-if="!ended"
+          class="button ghost" type="button" :aria-expanded="calendarOpen" :aria-controls="`cal-${e.id}`"
+          @click="calendarOpen = !calendarOpen"
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          {{ copy.addToCalendar }}
+          <svg class="chev" :class="{ up: calendarOpen }" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <button v-if="page" class="button ghost" type="button" @click="share">
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="15" cy="4.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="5" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="15" cy="15.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="m7 9 6-3.4M7 11l6 3.4" stroke="currentColor" stroke-width="1.8" /></svg>
+          {{ shared ? copy.copied : copy.share }}
+        </button>
+      </div>
+      <p v-if="page" class="sr-only" role="status">{{ shared ? copy.copied : '' }}</p>
+      <Transition name="cal">
+        <ul v-if="calendarOpen && !ended" :id="`cal-${e.id}`" class="cal" :aria-label="copy.addToCalendar">
+          <li v-for="c in calendarLinks" :key="c.key">
+            <a
+              class="cal-link" :class="c.key" :href="c.href"
+              :target="c.external ? '_blank' : undefined" :rel="c.external ? 'noopener noreferrer' : undefined"
+              @click="calendarOpen = false"
+            >
+              <span class="cal-dot" aria-hidden="true" />{{ c.label }}<span v-if="c.external" class="sr-only"> (opens in a new tab)</span>
+            </a>
+          </li>
+        </ul>
+      </Transition>
+    </div>
+
+    <form
+      v-if="isOpen && !result && !ended" :id="`rsvp-${e.id}`" class="form" method="post" novalidate
+      :aria-label="`Register for ${e.title}`" @submit.prevent="register"
+    >
+      <div class="field-row">
+        <div class="f-field">
+          <label :for="`n-${e.id}`">{{ copy.name }}</label>
+          <input :id="`n-${e.id}`" v-model="form.name" class="input" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="f-field">
+          <label :for="`e-${e.id}`">{{ copy.email }}</label>
+          <input :id="`e-${e.id}`" v-model="form.email" class="input" type="email" inputmode="email" autocomplete="email" maxlength="254" required>
+        </div>
+        <div class="f-field">
+          <label :for="`w-${e.id}`">{{ copy.whatsapp }}</label>
+          <input :id="`w-${e.id}`" v-model="form.whatsapp" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" :aria-describedby="`wh-${e.id}`">
+          <p :id="`wh-${e.id}`" class="small">{{ copy.whatsappHint }}</p>
+        </div>
+      </div>
+      <label class="check"><input v-model="form.updatesOptIn" type="checkbox"> {{ copy.updates }}</label>
+      <div class="trap" aria-hidden="true">
+        <label :for="`site-${e.id}`">Website</label>
+        <input :id="`site-${e.id}`" v-model="form.website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="bad" role="alert">{{ state === 'error' ? message : '' }}</p>
+      <button class="button" type="submit" :disabled="state === 'sending'">
+        {{ state === 'sending' ? copy.sending : e.full ? copy.submitFull : copy.submit }}
+      </button>
+    </form>
+  </component>
+</template>
+
+<style scoped>
+.ticket {
+  --cut: 12px;
+  position: relative; display: grid; grid-template-columns: auto 1fr; gap: 18px 20px; align-content: start;
+  padding: 24px; border-radius: 28px; color: var(--pale);
+  background: linear-gradient(160deg, rgba(243, 248, 220, .1), rgba(243, 248, 220, .03));
+  border: 1px solid rgba(243, 248, 220, .18);
+  box-shadow: inset 0 1px 0 rgba(243, 248, 220, .18), 0 30px 60px rgba(0, 0, 0, .25);
+  transition: transform .4s var(--ease-out), border-color .3s;
+}
+/* With a poster the small square sits at the end of the first row. */
+.has-poster { grid-template-columns: auto minmax(0, 1fr) auto; }
+.feature { grid-column: 1 / -1; }
+.ticket:not(.page):hover { transform: translateY(-4px); border-color: rgba(214, 242, 58, .45); }
+.ended .date { background: rgba(243, 248, 220, .2); color: var(--pale); box-shadow: none; }
+
+.date {
+  display: grid; justify-items: center; align-content: center; gap: 2px; align-self: start;
+  min-width: 84px; padding: 12px 10px; border-radius: 20px;
+  background: var(--lemon); color: var(--bottle); text-transform: uppercase; font-weight: 800;
+  box-shadow: 0 10px 24px rgba(214, 242, 58, .18);
+}
+.wd, .mo { font-size: 13px; letter-spacing: .12em; }
+.day { font-size: 52px; font-weight: 900; font-stretch: 75%; line-height: .85; }
+
+.body { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; border: 1px solid rgba(243, 248, 220, .3); }
+.chip.lemon { background: var(--lemon); color: var(--bottle); border-color: var(--lemon); }
+.chip.hot { background: var(--orchid); color: var(--bottle); border-color: var(--orchid); }
+.chip.over { background: rgba(243, 248, 220, .14); }
+.event-title { margin: 0; color: var(--lemon); font-weight: 900; font-stretch: 80%; font-size: clamp(30px, 3vw, 40px); line-height: .95; overflow-wrap: anywhere; }
+.title-link { color: inherit; text-decoration: none; }
+.title-link:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.meta { display: grid; gap: 6px; margin: 0; }
+.line { display: flex; gap: 10px; align-items: flex-start; }
+.line svg { flex: none; margin-top: 4px; opacity: .8; }
+
+.thumb {
+  display: block; width: 112px; aspect-ratio: 1; align-self: start; border-radius: 18px; overflow: hidden;
+  background: rgba(0, 0, 0, .25); border: 1px solid rgba(243, 248, 220, .2);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, .3); transform: rotate(2deg); transition: transform .4s var(--ease-out);
+}
+.ticket:hover .thumb { transform: rotate(0deg) scale(1.03); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* The tear-off stub: a dashed perforation with a notch cut from each side. */
+.stub {
+  grid-column: 1 / -1; position: relative; display: grid; gap: 14px;
+  margin-inline: -24px; padding: 20px 24px 0; border-top: 2px dashed rgba(243, 248, 220, .22);
+}
+.stub::before, .stub::after {
+  content: ''; position: absolute; top: calc(var(--cut) * -1 - 1px); width: calc(var(--cut) * 2); height: calc(var(--cut) * 2);
+  border-radius: 50%; background: var(--notch-bg, var(--bottle));
+}
+.stub::before { left: calc(var(--cut) * -1 - 1px); }
+.stub::after { right: calc(var(--cut) * -1 - 1px); }
+.spots { margin: 0; color: var(--lemon); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* The first card leads, as a wide boarding-pass style ticket. */
+@media (min-width: 900px) {
+  .feature {
+    grid-template-columns: auto minmax(0, 1fr) minmax(260px, 320px); gap: 0 clamp(24px, 3vw, 44px);
+    padding: clamp(28px, 3vw, 44px);
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(214, 242, 58, .16), transparent 55%),
+      linear-gradient(160deg, rgba(243, 248, 220, .12), rgba(243, 248, 220, .03));
+    border-color: rgba(214, 242, 58, .35);
+  }
+  .feature.has-poster { grid-template-columns: auto minmax(0, 1fr) auto minmax(260px, 320px); }
+  .feature .thumb { width: clamp(140px, 13vw, 190px); margin-left: 8px; }
+  .feature .date { min-width: 128px; padding: 22px 16px; border-radius: 26px; }
+  .feature .day { font-size: 92px; }
+  .feature .wd, .feature .mo { font-size: 15px; }
+  .feature .event-title { font-size: clamp(44px, 5vw, 76px); }
+  .feature .stub {
+    grid-column: auto; margin: calc(clamp(28px, 3vw, 44px) * -1) 0; padding: clamp(28px, 3vw, 44px) 0 clamp(28px, 3vw, 44px) clamp(24px, 3vw, 44px);
+    border-top: 0; border-left: 2px dashed rgba(243, 248, 220, .22); align-content: center;
+  }
+  .feature .stub::before, .feature .stub::after { left: calc(var(--cut) * -1 - 1px); right: auto; }
+  .feature .stub::before { top: calc(var(--cut) * -1 - 1px); }
+  .feature .stub::after { top: auto; bottom: calc(var(--cut) * -1 - 1px); }
+  .feature .stub .button { justify-self: stretch; justify-content: center; }
+  .feature .actions { flex-direction: column; }
+  .feature .spots { font-size: 22px; font-family: var(--display); font-stretch: 80%; }
+}
+
+/* The event page's side panel: title big, buttons full width. */
+.page { --notch-bg: #0b1107; background: linear-gradient(160deg, rgba(214, 242, 58, .12), rgba(243, 248, 220, .03)); border-color: rgba(214, 242, 58, .35); }
+.page .event-title { font-size: clamp(38px, 4.2vw, 60px); }
+.page .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.page .actions .button { justify-content: center; width: 100%; }
+.page .actions .button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.page .spots { font-size: 20px; font-family: var(--display); font-stretch: 80%; }
+
+/* ---------- Calendar choice ---------- */
+.chev { transition: transform .25s var(--ease-out); }
+.chev.up { transform: rotate(180deg); }
+.cal { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.cal-link {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 16px;
+  border-radius: 16px; text-decoration: none; font-weight: 700; color: var(--pale);
+  background: rgba(243, 248, 220, .08); border: 1px solid rgba(243, 248, 220, .2);
+  transition: background .2s, border-color .2s, transform .2s var(--ease-out);
+}
+.cal-link:hover { background: rgba(214, 242, 58, .14); border-color: var(--lemon); transform: translateY(-1px); }
+.cal-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.google .cal-dot { background: var(--sky); }
+.apple .cal-dot { background: var(--pale); }
+.outlook .cal-dot { background: var(--orchid); }
+.cal-enter-active { transition: opacity .3s var(--ease-out), transform .35s var(--ease-out); }
+.cal-leave-active { transition: opacity .15s; }
+.cal-enter-from { opacity: 0; transform: translateY(-8px); }
+.cal-leave-to { opacity: 0; }
+
+/* ---------- Pass, form and buttons ---------- */
+.pass {
+  padding: 16px 18px; border-radius: 18px; background: rgba(214, 242, 58, .12);
+  border: 1px solid rgba(214, 242, 58, .35); animation: pass-in .6s var(--ease-out) both;
+}
+@keyframes pass-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.pass p { margin: 0 0 6px; }
+
+.form {
+  grid-column: 1 / -1; display: grid; gap: 12px; margin-top: 4px; padding: 22px; border-radius: 20px;
+  background: rgba(0, 0, 0, .18); border: 1px solid rgba(243, 248, 220, .14);
+  animation: pass-in .45s var(--ease-out) both;
+}
+.field-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.f-field { display: grid; gap: 6px; align-content: start; }
+.form label { font-weight: 600; }
+.input { min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(243, 248, 220, .35); background: rgba(243, 248, 220, .06); color: var(--pale); font: inherit; }
+.input:focus { border-color: var(--lemon); outline: none; box-shadow: 0 0 0 3px rgba(214, 242, 58, .3); }
+.check { display: flex; gap: 10px; align-items: center; font-weight: 400 !important; min-height: 44px; }
+.check input { width: 20px; height: 20px; accent-color: var(--lemon); }
+.button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--lemon); color: var(--bottle); font: inherit; font-weight: 700; justify-self: start; text-decoration: none;
+  transition: transform .2s var(--ease-out), box-shadow .2s;
+}
+.button:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(214, 242, 58, .25); }
+.button.ghost { background: transparent; color: var(--pale); border: 1px solid rgba(243, 248, 220, .45); }
+.button.ghost:hover { border-color: var(--pale); box-shadow: none; }
+.button:disabled { opacity: .6; cursor: progress; }
+.small { font-size: 15px; opacity: .8; margin: 0; }
+.bad { color: var(--orchid); font-weight: 600; margin: 0; }
+.bad:empty { display: none; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Phones: one column. The date becomes a strip above the title, and buttons go full width. */
+@media (max-width: 599px) {
+  .ticket { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; border-radius: 24px; }
+  .has-poster { grid-template-columns: minmax(0, 1fr) auto; }
+  .has-poster .date { grid-column: 1; }
+  .has-poster .body { grid-column: 1 / -1; }
+  .has-poster .thumb { grid-column: 2; grid-row: 1; width: 76px; border-radius: 14px; }
+  .ticket:hover, .ticket:hover .thumb { transform: none; }
+  .date {
+    display: flex; align-items: baseline; justify-content: flex-start; gap: 10px;
+    min-width: 0; width: fit-content; padding: 8px 16px; border-radius: 999px;
+  }
+  .day, .feature .day { font-size: 30px; }
+  .wd, .mo { font-size: 13px; }
+  .event-title, .feature .event-title, .page .event-title { font-size: clamp(30px, 9vw, 42px); }
+  .stub { margin-inline: -20px; padding: 18px 20px 0; }
+  .actions, .page .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .actions .button { justify-content: center; width: 100%; }
+  .form { padding: 16px; margin-inline: -4px; }
+  .cal { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pass, .form { animation: none; }
+  .chev, .cal-link, .thumb { transition: none; }
+  .ticket, .button { transition: none; }
+}
+</style>
