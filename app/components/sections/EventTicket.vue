@@ -45,6 +45,14 @@ const fillingFast = computed(() => !ended.value && !e.value.full && e.value.spot
 const poster = computed(() => posterUrl(e.value))
 const more = computed(() => (page.value ? null : eventPath(e.value)))
 const isOpen = computed(() => openId.value === e.value.id)
+// Audition events take the long application on their own page; cards link there.
+const audition = computed(() => e.value.form === 'audition')
+const applyHref = computed(() => (audition.value && !page.value && more.value ? `${more.value}#apply` : null))
+function auditionDone(r: Result) {
+  result.value = r
+  openId.value = null
+  emit('registered')
+}
 // List rows: a poster that can't load gives way to the date, like an event without one.
 const posterState = ref<'loading' | 'ready' | 'failed'>('loading')
 watch(poster, () => { posterState.value = 'loading' })
@@ -184,19 +192,20 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
       <p v-else-if="e.spotsLeft !== null" class="spots"><strong>{{ copy.spotsLeft(e.spotsLeft) }}</strong></p>
 
       <div v-if="result" class="pass" role="status">
-        <p>{{ result.status === 'confirmed' ? copy.confirmed : copy.waitlisted }}</p>
+        <p>{{ audition && result.status === 'confirmed' ? site.audition.done : result.status === 'confirmed' ? copy.confirmed : copy.waitlisted }}</p>
         <p v-if="!result.created" class="small">{{ copy.again }}</p>
         <p class="small">{{ result.emailed ? copy.emailed : copy.notEmailed }}</p>
       </div>
 
       <div class="actions">
+        <a v-if="!result && !ended && applyHref" :href="applyHref" class="button">{{ copy.apply }}</a>
         <button
-          v-if="!result && !ended"
+          v-else-if="!result && !ended"
           :id="`rsvp-btn-${e.id}`"
           class="button" type="button" :aria-expanded="isOpen" :aria-controls="`rsvp-${e.id}`"
           @click="toggle"
         >
-          {{ isOpen ? copy.close : e.full ? copy.openFull : copy.open }}
+          {{ isOpen ? copy.close : audition ? copy.apply : e.full ? copy.openFull : copy.open }}
         </button>
         <a v-if="more" :href="more" :class="plain ? 'quiet' : 'button ghost'">
           {{ copy.seeMore }}<span class="sr-only">: {{ e.title }}</span>
@@ -231,8 +240,9 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
       </Transition>
     </div>
 
+    <AuditionForm v-if="audition && isOpen && !result && !ended" :event="e" :flat="plain" class="audition-slot" @done="auditionDone" />
     <form
-      v-if="isOpen && !result && !ended" :id="`rsvp-${e.id}`" class="form" method="post" novalidate
+      v-else-if="isOpen && !result && !ended" :id="`rsvp-${e.id}`" class="form" method="post" novalidate
       :aria-label="`Register for ${e.title}`" @submit.prevent="register"
     >
       <div class="field-row">
@@ -424,6 +434,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 .cal-enter-from { opacity: 0; transform: translateY(-8px); }
 .cal-leave-to { opacity: 0; }
 
+.audition-slot { grid-column: 1 / -1; }
 /* ---------- Pass, form and buttons ---------- */
 .pass {
   padding: 16px 18px; border-radius: 18px; background: rgba(214, 242, 58, .12);

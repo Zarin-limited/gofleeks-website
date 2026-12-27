@@ -42,8 +42,11 @@ onMounted(async () => {
 onBeforeUnmount(() => observer?.disconnect())
 watch(() => events.value.length, () => nextTick(watchSection))
 
+// Audition events take their application on the event's own page.
+const href = computed(() =>
+  next.value?.form === 'audition' && next.value.slug ? `/events/${next.value.slug}#apply` : '#events')
 function go() {
-  if (next.value && !next.value.full) openId.value = next.value.id
+  if (next.value && !next.value.full && href.value === '#events') openId.value = next.value.id
 }
 
 function hide() {
@@ -56,7 +59,7 @@ function hide() {
 <template>
   <Transition name="notice">
     <div v-if="show && next" class="notice" role="region" :aria-label="copy.noticeTag">
-      <a href="#events" class="notice-link" @click="go">
+      <a :href="href" class="notice-link" @click="go">
         <span class="tag"><span class="pulse" aria-hidden="true" />{{ copy.noticeTag }}</span>
         <span class="what">
           <strong class="title">{{ next.title }}</strong>
