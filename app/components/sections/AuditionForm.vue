@@ -526,21 +526,21 @@ const err = (k: string) => errors.value[k]
 </template>
 
 <style scoped>
-.audition { display: grid; gap: 16px; padding: 20px; border-radius: 20px; background: rgba(0, 0, 0, .18); border: 1px solid rgba(243, 248, 220, .14); scroll-margin-top: 16px; }
+.audition { display: grid; gap: 16px; padding: 20px; border-radius: 20px; background: #0b0f08; border: 1px solid rgba(243, 248, 220, .1); scroll-margin-top: 16px; }
 .flat { background: none; border: 0; border-top: 1px solid rgba(243, 248, 220, .2); border-radius: 0; padding: 28px 0 0; }
 .progress { display: grid; gap: 8px; }
 .step-label { margin: 0; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.step-label strong { color: var(--pale); font-size: 18px; font-weight: 600; }
+.step-label strong { color: var(--lemon); font-size: 18px; font-weight: 600; }
 .step-label span { opacity: .55; font-size: 14px; }
 .bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .bar span { height: 3px; border-radius: 99px; background: rgba(243, 248, 220, .12); transition: background .3s; }
-.bar span.on { background: rgba(243, 248, 220, .6); }
+.bar span.on { background: var(--lemon); }
 fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
 .f { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 label, .lbl { font-weight: 500; margin: 0; opacity: .9; }
-.input { min-height: 48px; width: 100%; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(243, 248, 220, .22); background: rgba(243, 248, 220, .03); color: var(--pale); font: inherit; }
-.input:focus { border-color: rgba(243, 248, 220, .5); outline: none; box-shadow: 0 0 0 3px rgba(243, 248, 220, .08); }
+.input { min-height: 48px; width: 100%; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(243, 248, 220, .2); background: transparent; color: var(--pale); font: inherit; }
+.input:focus { border-color: var(--lemon); outline: none; box-shadow: 0 0 0 3px rgba(214, 242, 58, .12); }
 .input[aria-invalid="true"] { border-color: rgba(232, 160, 160, .7); }
 select.input option { color: #16210B; }
 .area { min-height: 96px; padding: 12px 14px; resize: vertical; }
@@ -550,26 +550,26 @@ select.input option { color: #16210B; }
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
   border: 1px solid rgba(243, 248, 220, .16); font-weight: 500; cursor: pointer;
 }
-.seg label:has(input:checked), .chip.on { background: rgba(243, 248, 220, .1); color: var(--pale); border-color: rgba(243, 248, 220, .55); }
-.seg input, .chip input { accent-color: var(--pale); }
+.seg label:has(input:checked), .chip.on { background: rgba(214, 242, 58, .08); color: var(--lemon); border-color: var(--lemon); }
+.seg input, .chip input { accent-color: var(--lemon); }
 .seg[aria-invalid="true"] label, .chips[aria-invalid="true"] .chip { border-color: rgba(232, 160, 160, .7); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.chip:has(input:focus-visible) { outline: 2px solid rgba(243, 248, 220, .4); }
+.chip:has(input:focus-visible) { outline: 2px solid rgba(214, 242, 58, .5); }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; min-height: 44px; }
-.check input { flex: none; width: 20px; height: 20px; margin-top: 3px; accent-color: var(--pale); }
-.check a { color: var(--pale); text-decoration: underline; text-underline-offset: 3px; }
-.guardian, .declaration, .rules { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: rgba(243, 248, 220, .025); border: 1px solid rgba(243, 248, 220, .1); }
+.check input { flex: none; width: 20px; height: 20px; margin-top: 3px; accent-color: var(--lemon); }
+.check a { color: var(--lemon); text-decoration: underline; text-underline-offset: 3px; }
+.guardian, .declaration, .rules { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: transparent; border: 1px solid rgba(243, 248, 220, .1); border-left: 2px solid var(--lemon); }
 .g-title, .declaration p, .rules p { margin: 0; }
 .photo-row { display: flex; gap: 16px; align-items: center; }
-.photo { flex: none; width: 96px; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: rgba(243, 248, 220, .06); border: 1px dashed rgba(243, 248, 220, .2); }
+.photo { flex: none; width: 96px; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: transparent; border: 1px dashed rgba(243, 248, 220, .25); }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .photo-side { display: grid; gap: 8px; }
 .nav { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
 .nav .button:last-child { margin-left: auto; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--pale); color: var(--bottle); font: inherit; font-weight: 600; text-decoration: none;
+  background: var(--lemon); color: var(--bottle); font: inherit; font-weight: 600; text-decoration: none;
 }
 .button.ghost { background: transparent; color: var(--pale); border: 1px solid rgba(243, 248, 220, .2); width: fit-content; }
 .button:disabled { opacity: .6; cursor: progress; }
