@@ -83,6 +83,13 @@ a { color: inherit; }
 .wipe::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bottle); }
 .display { font-family: var(--display); line-height: .9; }
 
+/* Label and value rows on the event page: its facts, and lines such as "Stage 1: ..." in its description. */
+.rows { margin: 0; border-bottom: 1px solid rgba(243, 248, 220, .16); }
+.rows > div { display: grid; grid-template-columns: clamp(84px, 24%, 128px) minmax(0, 1fr); gap: 16px; padding-block: 14px; border-top: 1px solid rgba(243, 248, 220, .16); }
+.rows:has(+ .rows) { border-bottom: 0; }
+.rows dt { opacity: .62; }
+.rows dd { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+
 /* ---------- Glass ---------- */
 .glass {
   background: rgba(255, 255, 255, .26);

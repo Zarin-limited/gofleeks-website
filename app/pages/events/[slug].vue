@@ -22,6 +22,7 @@ if (import.meta.server && missing.value) {
 
 const poster = computed(() => (e.value ? posterUrl(e.value) : null))
 const ended = computed(() => !!e.value?.ended)
+const about = computed(() => descriptionBlocks(e.value?.description ?? ''))
 const when = computed(() => (e.value ? whenLine(e.value, copy.timeZone, copy.timeZoneLabel) : ''))
 const summary = computed(() => {
   if (!e.value) return copy.notFoundBody
@@ -71,7 +72,7 @@ async function registerFromBar() {
 </script>
 
 <template>
-  <EventsShell :back="{ href: '/events', label: copy.allEvents }">
+  <EventsShell calm :back="{ href: '/events', label: copy.allEvents }">
     <article v-if="e" class="event" :class="{ 'no-poster': !poster }">
       <div class="poster-col">
         <figure v-if="poster" class="poster">
@@ -79,7 +80,12 @@ async function registerFromBar() {
         </figure>
         <section v-if="e.description" class="about" aria-labelledby="about-title">
           <h2 id="about-title" class="display">{{ copy.about }}</h2>
-          <p class="desc">{{ e.description }}</p>
+          <template v-for="(b, i) in about" :key="i">
+            <dl v-if="'rows' in b" class="rows">
+              <div v-for="(row, j) in b.rows" :key="j"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+            </dl>
+            <p v-else class="desc">{{ b.text }}</p>
+          </template>
         </section>
       </div>
       <div ref="panel" class="panel-col">
@@ -103,20 +109,18 @@ async function registerFromBar() {
 </template>
 
 <style scoped>
-.event { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(340px, .9fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+/* The same columns as the rows of the Events page. */
+.event { display: grid; grid-template-columns: 58% minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: start; }
 .event.no-poster { grid-template-columns: minmax(0, 1fr) minmax(340px, 520px); }
 .event.no-poster .poster-col { order: 2; }
 .poster-col { display: grid; gap: clamp(24px, 3vw, 40px); min-width: 0; }
 .panel-col { position: sticky; top: 20px; min-width: 0; scroll-margin-top: 20px; }
-.poster {
-  margin: 0; border-radius: 28px; overflow: hidden; background: rgba(0, 0, 0, .3);
-  border: 1px solid rgba(243, 248, 220, .18); box-shadow: 0 40px 80px rgba(0, 0, 0, .45);
-}
-.poster img { display: block; width: 100%; height: auto; max-height: 82svh; object-fit: contain; }
-.about { display: grid; gap: 14px; padding: clamp(22px, 3vw, 36px); border-radius: 26px; background: rgba(243, 248, 220, .05); border: 1px solid rgba(243, 248, 220, .14); }
-.about h2 { margin: 0; color: var(--lemon); font-weight: 900; font-stretch: 75%; font-size: clamp(30px, 3vw, 44px); }
+.poster { margin: 0; }
+.poster img { display: block; max-width: 100%; width: auto; height: auto; max-height: 82svh; border-radius: 14px; }
+.about { display: grid; gap: 24px; }
+.about h2 { margin: 0; font-weight: 900; font-stretch: 75%; font-size: clamp(28px, 2.6vw, 38px); }
 /* Keeps the line breaks typed in admin, so a list of stages and dates reads as a list. */
-.desc { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.55; opacity: .92; }
+.desc { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.6; max-width: 38em; opacity: .88; }
 
 .missing { display: grid; gap: 16px; max-width: 36em; padding-block: clamp(32px, 6vw, 80px); }
 .missing h1 { margin: 0; color: var(--lemon); font-weight: 900; font-stretch: 70%; font-size: clamp(48px, 8vw, 104px); line-height: .9; }
@@ -129,15 +133,18 @@ async function registerFromBar() {
   .event, .event.no-poster { grid-template-columns: minmax(0, 1fr); }
   .event.no-poster .poster-col { order: 0; }
   .poster-col { display: contents; }
-  .poster { order: 0; }
+  .event, .event.no-poster { gap: 40px; }
+  /* Edge to edge, straight under the header. */
+  .poster { order: 0; margin: calc(clamp(24px, 4vw, 56px) * -1) calc(var(--gutter) * -1) -12px; }
+  .poster img { width: 100%; max-height: 75svh; object-fit: cover; border-radius: 0; }
   .panel-col { order: 1; position: static; }
   .about { order: 2; }
   .bar {
     position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20;
     display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 999px;
-    background: var(--bottle); border: 1px solid rgba(214, 242, 58, .4); box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+    background: var(--bottle); border: 1px solid rgba(243, 248, 220, .25);
   }
-  .bar-title { flex: 1; min-width: 0; font-weight: 700; color: var(--lemon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-title { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar-button {
     flex: none; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; cursor: pointer;
     background: var(--lemon); color: var(--bottle); font: inherit; font-weight: 700;

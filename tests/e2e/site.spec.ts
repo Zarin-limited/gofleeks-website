@@ -492,6 +492,13 @@ test('events: the Events page shows the whole poster, or the date when it cannot
   await expect(page.locator('.art')).toContainText('9 Jan')
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page.getByLabel('Your name')).toBeVisible()
+  // The boxes keep to their columns, at any width.
+  for (const width of [390, 700, 960, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const over = await page.locator('.field-row').evaluate(row => [...row.querySelectorAll('.f-field')]
+      .some(f => f.querySelector('input')!.getBoundingClientRect().width > f.getBoundingClientRect().width + 1))
+    expect(over).toBe(false)
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
