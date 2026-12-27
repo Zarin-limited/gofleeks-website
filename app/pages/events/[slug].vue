@@ -103,20 +103,18 @@ async function registerFromBar() {
 </template>
 
 <style scoped>
-.event { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(340px, .9fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+/* The same columns as the rows of the Events page. */
+.event { display: grid; grid-template-columns: 58% minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: start; }
 .event.no-poster { grid-template-columns: minmax(0, 1fr) minmax(340px, 520px); }
 .event.no-poster .poster-col { order: 2; }
 .poster-col { display: grid; gap: clamp(24px, 3vw, 40px); min-width: 0; }
 .panel-col { position: sticky; top: 20px; min-width: 0; scroll-margin-top: 20px; }
-.poster {
-  margin: 0; border-radius: 28px; overflow: hidden; background: rgba(0, 0, 0, .3);
-  border: 1px solid rgba(243, 248, 220, .18); box-shadow: 0 40px 80px rgba(0, 0, 0, .45);
-}
-.poster img { display: block; width: 100%; height: auto; max-height: 82svh; object-fit: contain; }
-.about { display: grid; gap: 14px; padding: clamp(22px, 3vw, 36px); border-radius: 26px; background: rgba(243, 248, 220, .05); border: 1px solid rgba(243, 248, 220, .14); }
-.about h2 { margin: 0; color: var(--lemon); font-weight: 900; font-stretch: 75%; font-size: clamp(30px, 3vw, 44px); }
+.poster { margin: 0; }
+.poster img { display: block; max-width: 100%; width: auto; height: auto; max-height: 82svh; border-radius: 14px; }
+.about { display: grid; gap: 16px; padding-top: clamp(24px, 3vw, 36px); border-top: 1px solid rgba(243, 248, 220, .2); }
+.about h2 { margin: 0; font-weight: 900; font-stretch: 75%; font-size: clamp(28px, 2.6vw, 38px); }
 /* Keeps the line breaks typed in admin, so a list of stages and dates reads as a list. */
-.desc { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.55; opacity: .92; }
+.desc { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.6; max-width: 38em; opacity: .88; }
 
 .missing { display: grid; gap: 16px; max-width: 36em; padding-block: clamp(32px, 6vw, 80px); }
 .missing h1 { margin: 0; color: var(--lemon); font-weight: 900; font-stretch: 70%; font-size: clamp(48px, 8vw, 104px); line-height: .9; }
@@ -135,9 +133,9 @@ async function registerFromBar() {
   .bar {
     position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 20;
     display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border-radius: 999px;
-    background: var(--bottle); border: 1px solid rgba(214, 242, 58, .4); box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+    background: var(--bottle); border: 1px solid rgba(243, 248, 220, .25);
   }
-  .bar-title { flex: 1; min-width: 0; font-weight: 700; color: var(--lemon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-title { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar-button {
     flex: none; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; cursor: pointer;
     background: var(--lemon); color: var(--bottle); font: inherit; font-weight: 700;

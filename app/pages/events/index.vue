@@ -24,7 +24,7 @@ useHead({ link: siteUrl ? [{ rel: 'canonical', href: `${siteUrl}/events` }] : []
 </script>
 
 <template>
-  <EventsShell plain>
+  <EventsShell>
     <header class="head">
       <h1 class="display title">{{ copy.pageHeading }}</h1>
       <p class="intro">{{ copy.pageIntro }}</p>

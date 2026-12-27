@@ -5,10 +5,10 @@ import { eventPath, posterUrl, type SiteEvent } from '~/composables/useSiteEvent
 type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
 
 /**
- * One event as a tear-off ticket: on the home page as a short card (`card`,
- * the first one wide as `feature`), and on the event's own page as its side panel (`page`), with
- * the sign-up form opening in place. Cards leave the description to the event page.
- * The Events page uses `list`: a plain row, the whole poster beside the details and no ticket.
+ * One event, with the sign-up form opening in place. On the home page it is a tear-off ticket
+ * (`card`, the first one wide as `feature`) that leaves the description to the event page.
+ * The Events pages are plain, so the poster and Register carry the colour: `list` is a row with
+ * the whole poster beside the details, `page` is the side panel of the event's own page.
  */
 const props = withDefaults(defineProps<{ event: SiteEvent, variant?: 'card' | 'page' | 'list', feature?: boolean }>(), {
   variant: 'card', feature: false,
@@ -20,6 +20,7 @@ const { openId } = useSiteEvents()
 const e = computed(() => props.event)
 const page = computed(() => props.variant === 'page')
 const list = computed(() => props.variant === 'list')
+const plain = computed(() => page.value || list.value)
 const now = ref(new Date())
 onMounted(() => { now.value = new Date() })
 
@@ -119,7 +120,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 <template>
   <component
     :is="page ? 'div' : 'li'"
-    :class="[list ? 'row' : 'ticket', { feature, open: isOpen, page, ended, 'has-poster': !!poster && !page && !list }]"
+    :class="[plain ? 'plain' : 'ticket', { row: list, feature, open: isOpen, page, ended, 'has-poster': !!poster && !plain }]"
   >
     <component :is="more ? 'a' : 'div'" v-if="list" :href="more ?? undefined" class="art" :tabindex="more ? -1 : undefined" aria-hidden="true">
       <img
@@ -131,14 +132,14 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
         <span class="art-day display">{{ parts.day }} {{ parts.month }}</span>
       </span>
     </component>
-    <div v-else class="date" aria-hidden="true">
+    <div v-else-if="!plain" class="date" aria-hidden="true">
       <span class="wd">{{ parts.weekday }}</span>
       <span class="day display">{{ parts.day }}</span>
       <span class="mo">{{ parts.month }}</span>
     </div>
 
     <div class="body">
-      <p v-if="list" class="status">
+      <p v-if="plain" class="status">
         <span v-if="!ended" class="free">{{ copy.free }}</span>
         <span>{{ countdown }}</span>
         <span v-if="fillingFast" class="hot-text">{{ copy.fillingFast }}</span>
@@ -152,7 +153,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
         <a v-if="more" :href="more" class="title-link">{{ e.title }}</a>
         <template v-else>{{ e.title }}</template>
       </component>
-      <p v-if="list" class="facts">
+      <p v-if="plain" class="facts">
         <span class="facts-when">{{ when }}</span>
         <span>{{ e.venue }}</span>
       </p>
@@ -168,11 +169,11 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
       </p>
     </div>
 
-    <a v-if="poster && !page && !list" :href="more ?? undefined" class="thumb" :tabindex="more ? -1 : undefined" aria-hidden="true">
+    <a v-if="poster && !plain" :href="more ?? undefined" class="thumb" :tabindex="more ? -1 : undefined" aria-hidden="true">
       <img :src="poster" alt="" width="240" height="240" loading="lazy" decoding="async">
     </a>
 
-    <div :class="list ? 'aside' : 'stub'">
+    <div :class="plain ? 'aside' : 'stub'">
       <p v-if="ended" class="spots">{{ copy.ended }}</p>
       <p v-else-if="e.full" class="spots">{{ copy.full }}</p>
       <p v-else-if="e.spotsLeft !== null" class="spots"><strong>{{ copy.spotsLeft(e.spotsLeft) }}</strong></p>
@@ -192,21 +193,20 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
         >
           {{ isOpen ? copy.close : e.full ? copy.openFull : copy.open }}
         </button>
-        <a v-if="more" :href="more" :class="list ? 'quiet' : 'button ghost'">
+        <a v-if="more" :href="more" :class="plain ? 'quiet' : 'button ghost'">
           {{ copy.seeMore }}<span class="sr-only">: {{ e.title }}</span>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8h9M8.5 4 12.5 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </a>
         <button
           v-if="!ended"
-          :class="list ? 'quiet' : 'button ghost'" type="button" :aria-expanded="calendarOpen" :aria-controls="`cal-${e.id}`"
+          :class="plain ? 'quiet' : 'button ghost'" type="button" :aria-expanded="calendarOpen" :aria-controls="`cal-${e.id}`"
           @click="calendarOpen = !calendarOpen"
         >
-          <svg v-if="!list" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          <svg v-if="!plain" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M2.5 8.5h15M6.5 2.5v3M13.5 2.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
           {{ copy.addToCalendar }}
           <svg class="chev" :class="{ up: calendarOpen }" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
-        <button v-if="page" class="button ghost" type="button" @click="share">
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="15" cy="4.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="5" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="15" cy="15.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="m7 9 6-3.4M7 11l6 3.4" stroke="currentColor" stroke-width="1.8" /></svg>
+        <button v-if="page" class="quiet" type="button" @click="share">
           {{ shared ? copy.copied : copy.share }}
         </button>
       </div>
@@ -271,7 +271,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 /* With a poster the small square sits at the end of the first row. */
 .has-poster { grid-template-columns: auto minmax(0, 1fr) auto; }
 .feature { grid-column: 1 / -1; }
-.ticket:not(.page):hover { transform: translateY(-4px); border-color: rgba(214, 242, 58, .45); }
+.ticket:hover { transform: translateY(-4px); border-color: rgba(214, 242, 58, .45); }
 .ended .date { background: rgba(243, 248, 220, .2); color: var(--pale); box-shadow: none; }
 
 .date {
@@ -346,15 +346,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   .feature .spots { font-size: 22px; font-family: var(--display); font-stretch: 80%; }
 }
 
-/* The event page's side panel: title big, buttons full width. */
-.page { --notch-bg: #0b1107; background: linear-gradient(160deg, rgba(214, 242, 58, .12), rgba(243, 248, 220, .03)); border-color: rgba(214, 242, 58, .35); }
-.page .event-title { font-size: clamp(38px, 4.2vw, 60px); }
-.page .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.page .actions .button { justify-content: center; width: 100%; }
-.page .actions .button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-.page .spots { font-size: 20px; font-family: var(--display); font-stretch: 80%; }
-
-/* ---------- Events page row ----------
+/* ---------- Events page row, and the shared plain look ----------
    The poster is shown whole, whatever its shape, and takes up to 58% of the row. */
 .row {
   display: grid; grid-template-columns: fit-content(58%) minmax(0, 1fr); grid-template-rows: auto 1fr;
@@ -365,25 +357,25 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 .art img.waiting, .art-date { width: 900px; max-width: 100%; aspect-ratio: 1600 / 627; background: rgba(243, 248, 220, .07); }
 .art-date { display: grid; align-content: center; gap: 10px; padding: clamp(20px, 3vw, 44px); border-radius: 14px; font-weight: 700; }
 .art-day { color: var(--lemon); font-weight: 900; font-stretch: 70%; font-size: clamp(56px, 9vw, 128px); line-height: .82; white-space: nowrap; }
-.row .body { gap: 14px; }
+.plain .body { gap: 14px; }
 .status { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-weight: 700; }
 .free { color: var(--lemon); }
 .hot-text { color: var(--orchid); }
-.row .event-title { color: var(--pale); font-stretch: 72%; font-size: clamp(40px, 4.6vw, 68px); line-height: .92; text-wrap: balance; }
+.plain .event-title { color: var(--pale); font-stretch: 72%; font-size: clamp(40px, 4.6vw, 68px); line-height: .92; text-wrap: balance; }
 .facts { display: grid; gap: 2px; margin: 0; }
 .facts-when { font-weight: 700; }
 .facts span:last-child { opacity: .82; text-wrap: pretty; }
 .aside { align-self: start; display: grid; gap: 14px; min-width: 0; }
-.row .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
-.row .actions .button { width: auto; padding-inline: 34px; }
+.plain .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
+.plain .actions .button { width: auto; padding-inline: 34px; }
 .quiet {
   display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer;
   color: var(--pale); font: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px;
 }
 .quiet:hover { color: var(--lemon); }
-.row .cal { display: flex; flex-wrap: wrap; }
-.row .cal-link { white-space: nowrap; }
-.row .form { margin-top: 8px; background: none; border: 0; border-top: 1px solid rgba(243, 248, 220, .2); border-radius: 0; padding: 28px 0 0; }
+.plain .cal { display: flex; flex-wrap: wrap; }
+.plain .cal-link { white-space: nowrap; }
+.plain .form { margin-top: 8px; background: none; border: 0; border-top: 1px solid rgba(243, 248, 220, .2); border-radius: 0; padding: 28px 0 0; }
 @media (max-width: 899px) {
   .row { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 22px; padding-block: 28px 36px; }
   .art { grid-row: auto; }
@@ -391,12 +383,17 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   .art img.waiting, .art-date { width: 100%; }
 }
 @media (max-width: 599px) {
-  .row .event-title { font-size: clamp(38px, 11.5vw, 54px); }
-  .row .actions { justify-content: space-between; }
-  .row .form { margin-inline: 0; padding: 24px 0 0; }
-  .row .actions .button { width: 100%; }
-  .row .cal { display: grid; }
+  .plain .event-title { font-size: clamp(38px, 11.5vw, 54px); }
+  .plain .actions { justify-content: space-between; }
+  .plain .form { margin-inline: 0; padding: 24px 0 0; }
+  .plain .actions .button { width: 100%; }
+  .plain .cal { display: grid; }
 }
+
+/* The event page's side panel: the same plain look, stacked. */
+.page { display: grid; gap: 28px; }
+.page .spots { color: inherit; font-weight: 700; }
+.page .cal-dot { display: none; }
 
 /* ---------- Calendar choice ---------- */
 .chev { transition: transform .25s var(--ease-out); }
@@ -432,9 +429,9 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   animation: pass-in .45s var(--ease-out) both;
 }
 .field-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
-.f-field { display: grid; gap: 6px; align-content: start; }
+.f-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; min-width: 0; }
 .form label { font-weight: 600; }
-.input { min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(243, 248, 220, .35); background: rgba(243, 248, 220, .06); color: var(--pale); font: inherit; }
+.input { width: 100%; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(243, 248, 220, .35); background: rgba(243, 248, 220, .06); color: var(--pale); font: inherit; }
 .input:focus { border-color: var(--lemon); outline: none; box-shadow: 0 0 0 3px rgba(214, 242, 58, .3); }
 .check { display: flex; gap: 10px; align-items: center; font-weight: 400 !important; min-height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: var(--lemon); }
@@ -466,9 +463,9 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   }
   .day, .feature .day { font-size: 30px; }
   .wd, .mo { font-size: 13px; }
-  .event-title, .feature .event-title, .page .event-title { font-size: clamp(30px, 9vw, 42px); }
+  .event-title, .feature .event-title { font-size: clamp(30px, 9vw, 42px); }
   .stub { margin-inline: -20px; padding: 18px 20px 0; }
-  .actions, .page .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .actions .button { justify-content: center; width: 100%; }
   .form { padding: 16px; margin-inline: -4px; }
   .cal { grid-template-columns: minmax(0, 1fr); }
