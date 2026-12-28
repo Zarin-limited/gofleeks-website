@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { site } from '~/content/site'
+import { cleanEmail } from '~/utils/formCheck'
 import { eventPath, posterUrl, type SiteEvent } from '~/composables/useSiteEvents'
 
 type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
@@ -98,11 +99,14 @@ async function share() {
   catch { /* closed the share sheet, or copying is blocked */ }
 }
 
+// A message about the form goes as soon as the person changes what they typed.
+watch(() => [form.name, form.email, form.whatsapp], () => { if (state.value === 'error') { state.value = 'idle'; message.value = '' } })
+
 async function register() {
   if (state.value === 'sending') return
   if (!form.name.trim()) { state.value = 'error'; message.value = 'Please enter your name.'; return }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
-    state.value = 'error'; message.value = site.waitlist.invalid; return
+  if (!cleanEmail(form.email)) {
+    state.value = 'error'; message.value = site.audition.badEmail; return
   }
   state.value = 'sending'
   message.value = ''
@@ -192,9 +196,10 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
       <p v-else-if="e.spotsLeft !== null" class="spots"><strong>{{ copy.spotsLeft(e.spotsLeft) }}</strong></p>
 
       <div v-if="result" class="pass" role="status">
-        <p>{{ audition && result.status === 'confirmed' ? site.audition.done : result.status === 'confirmed' ? copy.confirmed : copy.waitlisted }}</p>
-        <p v-if="!result.created" class="small">{{ copy.again }}</p>
-        <p class="small">{{ result.emailed ? copy.emailed : copy.notEmailed }}</p>
+        <p v-if="audition && !result.created">{{ site.audition.alreadyApplied }}</p>
+        <p v-else>{{ audition && result.status === 'confirmed' ? site.audition.done : result.status === 'confirmed' ? copy.confirmed : copy.waitlisted }}</p>
+        <p v-if="!result.created && !audition" class="small">{{ copy.again }}</p>
+        <p v-if="!audition || result.created" class="small">{{ result.emailed ? copy.emailed : copy.notEmailed }}</p>
       </div>
 
       <div class="actions">

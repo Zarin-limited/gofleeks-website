@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { site } from '~/content/site'
+import { cleanEmail, cleanPhone, withoutHidden } from '~/utils/formCheck'
 import type { SiteEvent } from '~/composables/useSiteEvents'
 
 type Result = { status: 'confirmed' | 'waitlisted', created: boolean, emailed: boolean }
@@ -13,7 +14,6 @@ const props = defineProps<{ event: SiteEvent, flat?: boolean }>()
 const emit = defineEmits<{ done: [Result] }>()
 
 const t = site.audition
-const ev = site.events
 const id = computed(() => props.event.id)
 const GENRES = ['Gospel', 'R&B', 'Afrobeat', 'Afropop', 'Hip-Hop', 'Soul', 'Reggae', 'Jazz', 'Classical', 'Others'] as const
 const STATES = [
@@ -26,7 +26,7 @@ type YesNo = boolean | null
 
 const f = reactive({
   fullName: '', dateOfBirth: '', gender: '' as '' | 'female' | 'male', nationality: 'Nigerian',
-  stateOfOrigin: '', stateOfResidence: 'Lagos', lga: '', address: '', phone: '', whatsapp: '', email: '',
+  stateOfOrigin: '', stateOfResidence: 'Lagos', lga: '', address: '', phone: '', email: '',
   emName: '', emRelationship: '', emPhone: '', emAlt: '',
   gName: '', gRelationship: '', gPhone: '', gConsent: false,
   stageName: '', genres: [] as string[], otherGenre: '', singingFor: '', level: '' as '' | 'professional' | 'upcoming',
@@ -41,6 +41,12 @@ const auditionVideoId = ref<string | null>(null)
 const introVideoId = ref<string | null>(null)
 const auditionBusy = ref(false)
 const introBusy = ref(false)
+const auditionFailed = ref(false)
+const introFailed = ref(false)
+const auditionPick = ref<{ refuse: (why: string) => void } | null>(null)
+const introPick = ref<{ refuse: (why: string) => void } | null>(null)
+/** True once Next or Submit was tapped on this step: only then do missing answers show. */
+const attempted = ref(false)
 const photoBusy = ref(false)
 const step = ref(0)
 const errors = ref<Record<string, string>>({})
@@ -61,8 +67,9 @@ const age = computed(() => {
 const minor = computed(() => age.value !== null && age.value >= 16 && age.value < 18)
 const today = new Date().toISOString().slice(0, 10)
 
-const isPhone = (v: string) => /^\+?\d{7,15}$/.test(v.replace(/[\s().-]/g, ''))
-const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
+const isPhone = (v: string) => cleanPhone(v) !== null
+const isEmail = (v: string) => cleanEmail(v) !== null
+const filled = (v: unknown) => typeof v === 'string' ? withoutHidden(v).trim() !== '' : v !== null && v !== false
 
 function check(n: number): Record<string, string> {
   const e: Record<string, string> = {}
@@ -71,20 +78,24 @@ function check(n: number): Record<string, string> {
   if (n === 0) {
     ;(['fullName', 'nationality', 'address'] as const).forEach(need)
     ;(['gender', 'stateOfOrigin', 'stateOfResidence'] as const).forEach(pick)
-    if (age.value === null) e.dateOfBirth = t.needed
-    else if (age.value < 16 || age.value > 120) e.dateOfBirth = t.tooYoung
-    if (!isPhone(f.phone)) e.phone = t.badPhone
-    if (f.whatsapp.trim() && !isPhone(f.whatsapp)) e.whatsapp = t.badPhone
-    if (!isEmail(f.email)) e.email = site.waitlist.invalid
+    if (!f.dateOfBirth) e.dateOfBirth = t.dobNeeded
+    else if (age.value === null || age.value < 0 || age.value > 100 || f.dateOfBirth > today) e.dateOfBirth = t.dobCheck
+    else if (age.value < 16) e.dateOfBirth = t.tooYoung
+    if (!filled(f.phone)) e.phone = t.needed
+    else if (!isPhone(f.phone)) e.phone = t.badPhone
+    if (!filled(f.email)) e.email = t.needed
+    else if (!isEmail(f.email)) e.email = t.badEmail
   }
   if (n === 1) {
     ;(['emName', 'emRelationship'] as const).forEach(need)
-    if (!isPhone(f.emPhone)) e.emPhone = t.badPhone
-    if (f.emAlt.trim() && !isPhone(f.emAlt)) e.emAlt = t.badPhone
+    if (!filled(f.emPhone)) e.emPhone = t.needed
+    else if (!isPhone(f.emPhone)) e.emPhone = t.badPhone
+    if (filled(f.emAlt) && !isPhone(f.emAlt)) e.emAlt = t.badPhone
     if (minor.value) {
       ;(['gName', 'gRelationship'] as const).forEach(need)
-      if (!isPhone(f.gPhone)) e.gPhone = t.badPhone
-      if (!f.gConsent) e.gConsent = t.needed
+      if (!filled(f.gPhone)) e.gPhone = t.needed
+      else if (!isPhone(f.gPhone)) e.gPhone = t.badPhone
+      if (!f.gConsent) e.gConsent = t.tick
     }
   }
   if (n === 2) {
@@ -95,37 +106,77 @@ function check(n: number): Record<string, string> {
   if (n === 3) {
     if (!photo.value) e.photo = t.photoNeeded
     if (auditionBusy.value) e.auditionVideo = t.videoWait
+    else if (auditionFailed.value) e.auditionVideo = t.videoStopped
     else if (!auditionVideoId.value) e.auditionVideo = t.videoNeeded
     if (introBusy.value) e.introVideo = t.videoWait
+    else if (introFailed.value) e.introVideo = t.videoStopped
   }
   if (n === 4) {
     t.availability.forEach(([k]) => pick(k))
-    if (!f.confirmsAge) e.confirmsAge = t.needed
-    if (!f.agreesToRules) e.agreesToRules = t.needed
-    if (!f.acceptsTerms) e.acceptsTerms = t.needed
+    if (!f.confirmsAge) e.confirmsAge = t.tick
+    if (!f.agreesToRules) e.agreesToRules = t.tick
+    if (!f.acceptsTerms) e.acceptsTerms = t.tick
     if (!f.signature.trim()) e.signature = t.signatureMismatch
   }
   return e
 }
 
+/** Moves to the first problem on the step: into a choice group or tick box too, not only text boxes. */
 async function focusFirstError() {
   await nextTick()
-  const el = top.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
-  el?.focus()
+  const bad = top.value?.querySelector<HTMLElement>('fieldset:not([style*="display: none"]) [aria-invalid="true"]')
+  if (!bad) return top.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const target = bad.matches('input, select, textarea, button') ? bad : bad.querySelector<HTMLElement>('input, select, textarea, button') ?? bad
+  ;(bad.closest('.f, .check, .vid, .yn') ?? bad).scrollIntoView({ behavior: 'smooth', block: 'center' })
+  target.focus({ preventScroll: true })
 }
-async function goTo(n: number) {
+async function goTo(n: number, keep: Record<string, string> = {}) {
   step.value = n
-  errors.value = {}
+  errors.value = keep
+  attempted.value = Object.keys(keep).length > 0
   message.value = ''
   await nextTick()
+  if (attempted.value) return focusFirstError()
   top.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   top.value?.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true })
 }
 async function next() {
+  attempted.value = true
+  message.value = ''
   errors.value = check(step.value)
-  if (Object.keys(errors.value).length) { message.value = t.fix; return focusFirstError() }
+  if (Object.keys(errors.value).length) return focusFirstError()
   await goTo(step.value + 1)
 }
+
+/** Fields whose format is checked as soon as someone leaves them (only when something was typed). */
+const FORMAT: Record<string, () => string> = {
+  dateOfBirth: () => f.dateOfBirth, phone: () => f.phone, email: () => f.email,
+  emPhone: () => f.emPhone, emAlt: () => f.emAlt, gPhone: () => f.gPhone,
+}
+function leave(e: FocusEvent) {
+  const k = (e.target as HTMLElement | null)?.dataset?.k
+  if (!k || !FORMAT[k] || !filled(FORMAT[k]())) return
+  const problem = check(step.value)[k]
+  if (problem) errors.value = { ...errors.value, [k]: problem }
+}
+// An error goes the moment its answer is right (and its words change if the problem changes).
+watch(
+  () => [{ ...f }, photo.value, auditionVideoId.value, introVideoId.value, auditionBusy.value, introBusy.value, auditionFailed.value, introFailed.value],
+  () => {
+    const shown = Object.keys(errors.value)
+    if (!shown.length) return
+    const now = check(step.value)
+    const kept: Record<string, string> = {}
+    for (const k of shown) if (now[k]) kept[k] = now[k]
+    errors.value = kept
+  },
+)
+const left = computed(() => Object.keys(errors.value).length)
+const summary = computed(() => {
+  if (message.value) return message.value
+  if (!attempted.value || !left.value) return ''
+  return left.value === 1 ? t.oneLeft : t.manyLeft(left.value)
+})
 
 /** Shrinks the chosen photo to a JPEG of at most 600 px on its longest side, under 150 KB. */
 async function pickPhoto(event: Event) {
@@ -167,12 +218,7 @@ async function submit() {
   if (sending.value) return
   for (let n = 0; n <= 4; n++) {
     const e = check(n)
-    if (Object.keys(e).length) {
-      if (n !== step.value) await goTo(n)
-      errors.value = e
-      message.value = t.fix
-      return focusFirstError()
-    }
+    if (Object.keys(e).length) return goTo(n, e)
   }
   sending.value = true
   message.value = ''
@@ -180,9 +226,10 @@ async function submit() {
     const result = await $fetch<Result>(`/api/events/${id.value}/register`, {
       method: 'POST',
       body: {
-        name: f.fullName.trim(),
-        email: f.email.trim(),
-        whatsapp: f.whatsapp.trim(),
+        name: withoutHidden(f.fullName).trim(),
+        email: cleanEmail(f.email),
+        // One number: the phone number is the WhatsApp number.
+        whatsapp: cleanPhone(f.phone),
         updatesOptIn: f.updatesOptIn,
         website: f.website,
         startedAt,
@@ -191,9 +238,9 @@ async function submit() {
           personal: {
             fullName: f.fullName.trim(), dateOfBirth: f.dateOfBirth, gender: f.gender, nationality: f.nationality.trim(),
             stateOfOrigin: f.stateOfOrigin, stateOfResidence: f.stateOfResidence, lga: strOrNull(f.lga),
-            address: f.address.trim(), phone: f.phone.trim(),
+            address: f.address.trim(), phone: cleanPhone(f.phone),
           },
-          emergency: { name: f.emName.trim(), relationship: f.emRelationship.trim(), phone: f.emPhone.trim(), altPhone: strOrNull(f.emAlt) },
+          emergency: { name: f.emName.trim(), relationship: f.emRelationship.trim(), phone: cleanPhone(f.emPhone), altPhone: f.emAlt.trim() ? cleanPhone(f.emAlt) : null },
           music: {
             stageName: strOrNull(f.stageName), genres: f.genres, otherGenre: f.genres.includes('Others') ? strOrNull(f.otherGenre) : null,
             singingFor: f.singingFor.trim(), level: f.level, competedBefore: f.competedBefore,
@@ -210,7 +257,7 @@ async function submit() {
             rehearsalsAndPromotion: f.rehearsalsAndPromotion, travelInNigeria: f.travelInNigeria, wholeCompetition: f.wholeCompetition,
           },
           guardian: minor.value
-            ? { name: f.gName.trim(), relationship: f.gRelationship.trim(), phone: f.gPhone.trim(), consent: f.gConsent }
+            ? { name: f.gName.trim(), relationship: f.gRelationship.trim(), phone: cleanPhone(f.gPhone), consent: f.gConsent }
             : null,
           declaration: { confirmsAge: f.confirmsAge, agreesToRules: f.agreesToRules, acceptsTerms: f.acceptsTerms, signature: f.signature.trim() },
         },
@@ -219,26 +266,66 @@ async function submit() {
     emit('done', result)
   }
   catch (err) {
-    const x = err as { statusCode?: number, data?: { statusMessage?: string } }
-    message.value = x.statusCode && [404, 409, 422, 429, 503].includes(x.statusCode) && x.data?.statusMessage ? x.data.statusMessage : ev.error
+    await refused(err as { statusCode?: number, data?: { statusMessage?: string, data?: { path?: string } } })
   }
   finally {
     sending.value = false
   }
 }
 
+/** Where a problem the server found belongs: its step and field. */
+function placeOf(path: string | undefined): [number, string] | null {
+  if (!path) return null
+  const p = path.replace(/^audition\./, '')
+  const direct: Record<string, [number, string]> = {
+    'name': [0, 'fullName'], 'personal.fullName': [0, 'fullName'], 'email': [0, 'email'], 'whatsapp': [0, 'phone'],
+    'personal.phone': [0, 'phone'], 'personal.dateOfBirth': [0, 'dateOfBirth'], 'photo': [3, 'photo'],
+    'submission.auditionVideoId': [3, 'auditionVideo'], 'submission.introVideoId': [3, 'introVideo'],
+    'declaration.signature': [4, 'signature'],
+  }
+  if (direct[p]) return direct[p]
+  const [part, field] = p.split('.')
+  const steps: Record<string, number> = { personal: 0, emergency: 1, guardian: 1, music: 2, submission: 3, availability: 4, declaration: 4 }
+  if (part === 'guardian') return [1, 'gName']
+  return part && steps[part] !== undefined ? [steps[part], field ?? ''] : null
+}
+
+/** Shows why the application didn't go in, on the step and field it concerns, in plain words. */
+async function refused(x: { statusCode?: number, data?: { statusMessage?: string, data?: { path?: string } } }) {
+  const said = x.data?.statusMessage
+  const status = x.statusCode ?? 0
+  if (status === 422 && said) {
+    const place = placeOf(x.data?.data?.path)
+    if (place) {
+      const [n, k] = place
+      if (k === 'auditionVideo') auditionPick.value?.refuse(said)
+      if (k === 'introVideo') introPick.value?.refuse(said)
+      await goTo(n, k ? { [k]: said } : {})
+      if (!k) message.value = said
+      return
+    }
+  }
+  if (said && [404, 409, 422, 429, 503].includes(status)) message.value = said
+  else if (!status || !navigator.onLine) message.value = t.offline
+  else message.value = t.serverDown
+  await nextTick()
+  top.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const fid = (k: string) => `au-${k}-${id.value}`
+const eid = (k: string) => `au-${k}-e-${id.value}`
 const err = (k: string) => errors.value[k]
 </script>
 
 <template>
-  <form :id="`rsvp-${event.id}`" ref="top" class="audition" :class="{ flat }" method="post" novalidate :aria-label="`Apply for ${event.title}`" @submit.prevent="step < 4 ? next() : submit()">
+  <form :id="`rsvp-${event.id}`" ref="top" class="audition" :class="{ flat }" method="post" novalidate :aria-label="`Apply for ${event.title}`" @submit.prevent="step < 4 ? next() : submit()" @focusout="leave">
     <div class="progress">
       <p class="step-label"><strong>{{ t.steps[step] }}</strong> <span>{{ t.stepOf(step + 1, t.steps.length) }}</span></p>
       <div class="bar" role="progressbar" :aria-valuenow="step + 1" aria-valuemin="1" :aria-valuemax="t.steps.length" :aria-label="t.stepOf(step + 1, t.steps.length)">
         <span v-for="(s, i) in t.steps" :key="s" :class="{ on: i <= step }" />
       </div>
       <p class="small">{{ t.required }}</p>
+      <p class="bad summary" role="alert">{{ summary }}</p>
     </div>
 
     <!-- 1. About you -->
@@ -246,47 +333,47 @@ const err = (k: string) => errors.value[k]
       <legend class="sr-only">{{ t.steps[0] }}</legend>
       <div class="f">
         <label :for="`n-${event.id}`">{{ t.fullName }}</label>
-        <input :id="`n-${event.id}`" v-model="f.fullName" class="input" autocomplete="name" maxlength="150" :aria-invalid="!!err('fullName')" :aria-describedby="fid('fullName-e')">
-        <p :id="fid('fullName-e')" class="bad">{{ err('fullName') }}</p>
+        <input :id="`n-${event.id}`" v-model="f.fullName" class="input" autocomplete="name" maxlength="100" :aria-invalid="!!err('fullName')" :aria-describedby="eid('fullName')">
+        <p :id="eid('fullName')" class="bad">{{ err('fullName') }}</p>
       </div>
       <div class="two">
         <div class="f">
           <label :for="fid('dob')">{{ t.dateOfBirth }}</label>
-          <input :id="fid('dob')" v-model="f.dateOfBirth" class="input" type="date" :max="today" autocomplete="bday" :aria-invalid="!!err('dateOfBirth')" :aria-describedby="fid('dob-e')">
-          <p :id="fid('dob-e')" class="bad">{{ err('dateOfBirth') }}</p>
+          <input :id="fid('dob')" v-model="f.dateOfBirth" data-k="dateOfBirth" class="input" type="date" :max="today" autocomplete="bday" :aria-invalid="!!err('dateOfBirth')" :aria-describedby="eid('dateOfBirth')">
+          <p :id="eid('dateOfBirth')" class="bad">{{ err('dateOfBirth') }}</p>
         </div>
         <div class="f">
           <span :id="fid('gender-l')" class="lbl">{{ t.gender }}</span>
-          <div class="seg" role="radiogroup" :aria-labelledby="fid('gender-l')" :aria-invalid="!!err('gender')">
+          <div class="seg" role="radiogroup" :aria-labelledby="fid('gender-l')" :aria-invalid="!!err('gender')" :aria-describedby="eid('gender')">
             <label><input v-model="f.gender" type="radio" value="female" :name="fid('gender')"> {{ t.female }}</label>
             <label><input v-model="f.gender" type="radio" value="male" :name="fid('gender')"> {{ t.male }}</label>
           </div>
-          <p class="bad">{{ err('gender') }}</p>
+          <p :id="eid('gender')" class="bad">{{ err('gender') }}</p>
         </div>
       </div>
       <div class="f">
         <label :for="fid('nat')">{{ t.nationality }}</label>
-        <input :id="fid('nat')" v-model="f.nationality" class="input" maxlength="60" autocomplete="country-name" :aria-invalid="!!err('nationality')">
-        <p class="bad">{{ err('nationality') }}</p>
+        <input :id="fid('nat')" v-model="f.nationality" class="input" maxlength="60" autocomplete="country-name" :aria-invalid="!!err('nationality')" :aria-describedby="eid('nationality')">
+        <p :id="eid('nationality')" class="bad">{{ err('nationality') }}</p>
       </div>
       <div class="two">
         <div class="f">
           <label :for="fid('soo')">{{ t.stateOfOrigin }}</label>
-          <select :id="fid('soo')" v-model="f.stateOfOrigin" class="input" :aria-invalid="!!err('stateOfOrigin')">
+          <select :id="fid('soo')" v-model="f.stateOfOrigin" class="input" :aria-invalid="!!err('stateOfOrigin')" :aria-describedby="eid('stateOfOrigin')">
             <option value="" disabled>{{ t.pickState }}</option>
             <option v-for="s in STATES" :key="s" :value="s">{{ s }}</option>
             <option value="Outside Nigeria">Outside Nigeria</option>
           </select>
-          <p class="bad">{{ err('stateOfOrigin') }}</p>
+          <p :id="eid('stateOfOrigin')" class="bad">{{ err('stateOfOrigin') }}</p>
         </div>
         <div class="f">
           <label :for="fid('sor')">{{ t.stateOfResidence }}</label>
-          <select :id="fid('sor')" v-model="f.stateOfResidence" class="input" :aria-invalid="!!err('stateOfResidence')">
+          <select :id="fid('sor')" v-model="f.stateOfResidence" class="input" :aria-invalid="!!err('stateOfResidence')" :aria-describedby="eid('stateOfResidence')">
             <option value="" disabled>{{ t.pickState }}</option>
             <option v-for="s in STATES" :key="s" :value="s">{{ s }}</option>
             <option value="Outside Nigeria">Outside Nigeria</option>
           </select>
-          <p class="bad">{{ err('stateOfResidence') }}</p>
+          <p :id="eid('stateOfResidence')" class="bad">{{ err('stateOfResidence') }}</p>
         </div>
       </div>
       <div class="f">
@@ -295,25 +382,19 @@ const err = (k: string) => errors.value[k]
       </div>
       <div class="f">
         <label :for="fid('addr')">{{ t.address }}</label>
-        <input :id="fid('addr')" v-model="f.address" class="input" maxlength="300" autocomplete="street-address" :aria-invalid="!!err('address')">
-        <p class="bad">{{ err('address') }}</p>
+        <input :id="fid('addr')" v-model="f.address" class="input" maxlength="300" autocomplete="street-address" :aria-invalid="!!err('address')" :aria-describedby="eid('address')">
+        <p :id="eid('address')" class="bad">{{ err('address') }}</p>
       </div>
-      <div class="two">
-        <div class="f">
-          <label :for="fid('ph')">{{ t.phone }}</label>
-          <input :id="fid('ph')" v-model="f.phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('phone')">
-          <p class="bad">{{ err('phone') }}</p>
-        </div>
-        <div class="f">
-          <label :for="fid('wa')">{{ t.whatsapp }}</label>
-          <input :id="fid('wa')" v-model="f.whatsapp" class="input" type="tel" inputmode="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('whatsapp')">
-          <p class="bad">{{ err('whatsapp') }}</p>
-        </div>
+      <div class="f">
+        <label :for="fid('ph')">{{ t.phone }}</label>
+        <input :id="fid('ph')" v-model="f.phone" data-k="phone" class="input" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('phone')" :aria-describedby="eid('phone')">
+        <p class="small">{{ t.phoneHint }}</p>
+        <p :id="eid('phone')" class="bad">{{ err('phone') }}</p>
       </div>
       <div class="f">
         <label :for="fid('em')">{{ t.email }}</label>
-        <input :id="fid('em')" v-model="f.email" class="input" type="email" inputmode="email" autocomplete="email" maxlength="254" :aria-invalid="!!err('email')">
-        <p class="bad">{{ err('email') }}</p>
+        <input :id="fid('em')" v-model="f.email" data-k="email" class="input" type="email" inputmode="email" autocomplete="email" maxlength="254" :aria-invalid="!!err('email')" :aria-describedby="eid('email')">
+        <p :id="eid('email')" class="bad">{{ err('email') }}</p>
       </div>
     </fieldset>
 
@@ -322,24 +403,24 @@ const err = (k: string) => errors.value[k]
       <legend class="sr-only">{{ t.steps[1] }}</legend>
       <div class="f">
         <label :for="fid('emn')">{{ t.emergencyName }}</label>
-        <input :id="fid('emn')" v-model="f.emName" class="input" maxlength="100" :aria-invalid="!!err('emName')">
-        <p class="bad">{{ err('emName') }}</p>
+        <input :id="fid('emn')" v-model="f.emName" class="input" maxlength="100" :aria-invalid="!!err('emName')" :aria-describedby="eid('emName')">
+        <p :id="eid('emName')" class="bad">{{ err('emName') }}</p>
       </div>
       <div class="f">
         <label :for="fid('emr')">{{ t.relationship }}</label>
-        <input :id="fid('emr')" v-model="f.emRelationship" class="input" maxlength="60" :aria-invalid="!!err('emRelationship')">
-        <p class="bad">{{ err('emRelationship') }}</p>
+        <input :id="fid('emr')" v-model="f.emRelationship" class="input" maxlength="60" :aria-invalid="!!err('emRelationship')" :aria-describedby="eid('emRelationship')">
+        <p :id="eid('emRelationship')" class="bad">{{ err('emRelationship') }}</p>
       </div>
       <div class="two">
         <div class="f">
           <label :for="fid('emp')">{{ t.emergencyPhone }}</label>
-          <input :id="fid('emp')" v-model="f.emPhone" class="input" type="tel" inputmode="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('emPhone')">
-          <p class="bad">{{ err('emPhone') }}</p>
+          <input :id="fid('emp')" v-model="f.emPhone" data-k="emPhone" class="input" type="tel" inputmode="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('emPhone')" :aria-describedby="eid('emPhone')">
+          <p :id="eid('emPhone')" class="bad">{{ err('emPhone') }}</p>
         </div>
         <div class="f">
           <label :for="fid('ema')">{{ t.emergencyAlt }}</label>
-          <input :id="fid('ema')" v-model="f.emAlt" class="input" type="tel" inputmode="tel" maxlength="20" :aria-invalid="!!err('emAlt')">
-          <p class="bad">{{ err('emAlt') }}</p>
+          <input :id="fid('ema')" v-model="f.emAlt" data-k="emAlt" class="input" type="tel" inputmode="tel" maxlength="20" :aria-invalid="!!err('emAlt')" :aria-describedby="eid('emAlt')">
+          <p :id="eid('emAlt')" class="bad">{{ err('emAlt') }}</p>
         </div>
       </div>
       <div v-if="minor" class="guardian">
@@ -347,23 +428,23 @@ const err = (k: string) => errors.value[k]
         <p class="small">{{ t.guardianWhy }}</p>
         <div class="f">
           <label :for="fid('gn')">{{ t.guardianName }}</label>
-          <input :id="fid('gn')" v-model="f.gName" class="input" maxlength="100" :aria-invalid="!!err('gName')">
-          <p class="bad">{{ err('gName') }}</p>
+          <input :id="fid('gn')" v-model="f.gName" class="input" maxlength="100" :aria-invalid="!!err('gName')" :aria-describedby="eid('gName')">
+          <p :id="eid('gName')" class="bad">{{ err('gName') }}</p>
         </div>
         <div class="two">
           <div class="f">
             <label :for="fid('gr')">{{ t.guardianRelationship }}</label>
-            <input :id="fid('gr')" v-model="f.gRelationship" class="input" maxlength="60" :aria-invalid="!!err('gRelationship')">
-            <p class="bad">{{ err('gRelationship') }}</p>
+            <input :id="fid('gr')" v-model="f.gRelationship" class="input" maxlength="60" :aria-invalid="!!err('gRelationship')" :aria-describedby="eid('gRelationship')">
+            <p :id="eid('gRelationship')" class="bad">{{ err('gRelationship') }}</p>
           </div>
           <div class="f">
             <label :for="fid('gp')">{{ t.guardianPhone }}</label>
-            <input :id="fid('gp')" v-model="f.gPhone" class="input" type="tel" inputmode="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('gPhone')">
-            <p class="bad">{{ err('gPhone') }}</p>
+            <input :id="fid('gp')" v-model="f.gPhone" data-k="gPhone" class="input" type="tel" inputmode="tel" maxlength="20" placeholder="+234…" :aria-invalid="!!err('gPhone')" :aria-describedby="eid('gPhone')">
+            <p :id="eid('gPhone')" class="bad">{{ err('gPhone') }}</p>
           </div>
         </div>
-        <label class="check"><input v-model="f.gConsent" type="checkbox" :aria-invalid="!!err('gConsent')"> <span>{{ t.guardianConsent }}</span></label>
-        <p class="bad">{{ err('gConsent') }}</p>
+        <label class="check"><input v-model="f.gConsent" type="checkbox" :aria-invalid="!!err('gConsent')" :aria-describedby="eid('gConsent')"> <span>{{ t.guardianConsent }}</span></label>
+        <p :id="eid('gConsent')" class="bad">{{ err('gConsent') }}</p>
       </div>
     </fieldset>
 
@@ -376,12 +457,12 @@ const err = (k: string) => errors.value[k]
       </div>
       <div class="f">
         <span :id="fid('genres-l')" class="lbl">{{ t.genres }}</span>
-        <div class="chips" role="group" :aria-labelledby="fid('genres-l')" :aria-invalid="!!err('genres')">
+        <div class="chips" role="group" :aria-labelledby="fid('genres-l')" :aria-invalid="!!err('genres')" :aria-describedby="eid('genres')">
           <label v-for="g in GENRES" :key="g" class="chip" :class="{ on: f.genres.includes(g) }">
             <input v-model="f.genres" type="checkbox" :value="g"> {{ g }}
           </label>
         </div>
-        <p class="bad">{{ err('genres') }}</p>
+        <p :id="eid('genres')" class="bad">{{ err('genres') }}</p>
       </div>
       <div v-if="f.genres.includes('Others')" class="f">
         <label :for="fid('og')">{{ t.otherGenre }}</label>
@@ -389,24 +470,24 @@ const err = (k: string) => errors.value[k]
       </div>
       <div class="f">
         <label :for="fid('sf')">{{ t.singingFor }}</label>
-        <input :id="fid('sf')" v-model="f.singingFor" class="input" maxlength="60" :placeholder="t.singingForHint" :aria-invalid="!!err('singingFor')">
-        <p class="bad">{{ err('singingFor') }}</p>
+        <input :id="fid('sf')" v-model="f.singingFor" class="input" maxlength="60" :placeholder="t.singingForHint" :aria-invalid="!!err('singingFor')" :aria-describedby="eid('singingFor')">
+        <p :id="eid('singingFor')" class="bad">{{ err('singingFor') }}</p>
       </div>
       <div class="f">
         <span :id="fid('lvl-l')" class="lbl">{{ t.level }}</span>
-        <div class="seg" role="radiogroup" :aria-labelledby="fid('lvl-l')" :aria-invalid="!!err('level')">
+        <div class="seg" role="radiogroup" :aria-labelledby="fid('lvl-l')" :aria-invalid="!!err('level')" :aria-describedby="eid('level')">
           <label><input v-model="f.level" type="radio" value="professional" :name="fid('lvl')"> {{ t.professional }}</label>
           <label><input v-model="f.level" type="radio" value="upcoming" :name="fid('lvl')"> {{ t.upcoming }}</label>
         </div>
-        <p class="bad">{{ err('level') }}</p>
+        <p :id="eid('level')" class="bad">{{ err('level') }}</p>
       </div>
       <div class="f">
         <span :id="fid('comp-l')" class="lbl">{{ t.competedBefore }}</span>
-        <div class="seg" role="radiogroup" :aria-labelledby="fid('comp-l')" :aria-invalid="!!err('competedBefore')">
+        <div class="seg" role="radiogroup" :aria-labelledby="fid('comp-l')" :aria-invalid="!!err('competedBefore')" :aria-describedby="eid('competedBefore')">
           <label><input v-model="f.competedBefore" type="radio" :value="true" :name="fid('comp')"> {{ t.yes }}</label>
           <label><input v-model="f.competedBefore" type="radio" :value="false" :name="fid('comp')"> {{ t.no }}</label>
         </div>
-        <p class="bad">{{ err('competedBefore') }}</p>
+        <p :id="eid('competedBefore')" class="bad">{{ err('competedBefore') }}</p>
       </div>
       <div v-if="f.competedBefore" class="f">
         <label :for="fid('cd')">{{ t.competitionDetails }}</label>
@@ -414,11 +495,11 @@ const err = (k: string) => errors.value[k]
       </div>
       <div class="f">
         <span :id="fid('rel-l')" class="lbl">{{ t.releasedSongs }}</span>
-        <div class="seg" role="radiogroup" :aria-labelledby="fid('rel-l')" :aria-invalid="!!err('releasedSongs')">
+        <div class="seg" role="radiogroup" :aria-labelledby="fid('rel-l')" :aria-invalid="!!err('releasedSongs')" :aria-describedby="eid('releasedSongs')">
           <label><input v-model="f.releasedSongs" type="radio" :value="true" :name="fid('rel')"> {{ t.yes }}</label>
           <label><input v-model="f.releasedSongs" type="radio" :value="false" :name="fid('rel')"> {{ t.no }}</label>
         </div>
-        <p class="bad">{{ err('releasedSongs') }}</p>
+        <p :id="eid('releasedSongs')" class="bad">{{ err('releasedSongs') }}</p>
       </div>
       <div class="f">
         <label :for="fid('ins')">{{ t.instruments }}</label>
@@ -445,21 +526,21 @@ const err = (k: string) => errors.value[k]
             <svg v-else viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M4 21c1.6-4 4.6-6 8-6s6.4 2 8 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </div>
           <div class="photo-side">
-            <label class="button ghost" :aria-describedby="fid('ph-h')" :aria-invalid="!!err('photo')">
+            <label class="button ghost" :aria-invalid="!!err('photo')">
               {{ photoBusy ? '…' : photo ? t.photoChange : t.photoAdd }}
-              <input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" :aria-labelledby="fid('ph-l')" @change="pickPhoto">
+              <input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" :aria-labelledby="fid('ph-l')" :aria-invalid="!!err('photo')" :aria-describedby="`${fid('ph-h')} ${eid('photo')}`" @change="pickPhoto">
             </label>
             <p :id="fid('ph-h')" class="small">{{ t.photoHint }}</p>
           </div>
         </div>
-        <p class="bad">{{ err('photo') }}</p>
+        <p :id="eid('photo')" class="bad">{{ err('photo') }}</p>
       </div>
       <div class="rules">
         <p>{{ t.videoRules }}</p>
         <p class="small">{{ t.videoHow }}</p>
       </div>
-      <VideoPick v-model="auditionVideoId" :event-id="event.id" kind="audition" :label="t.auditionVideo" :invalid="err('auditionVideo')" @busy="auditionBusy = $event" />
-      <VideoPick v-model="introVideoId" :event-id="event.id" kind="intro" :label="t.introVideo" :hint="t.introHint" :invalid="err('introVideo')" @busy="introBusy = $event" />
+      <VideoPick ref="auditionPick" v-model="auditionVideoId" :event-id="event.id" kind="audition" :label="t.auditionVideo" :invalid="err('auditionVideo')" @busy="auditionBusy = $event" @failed="auditionFailed = $event" />
+      <VideoPick ref="introPick" v-model="introVideoId" :event-id="event.id" kind="intro" :label="t.introVideo" :hint="t.introHint" :invalid="err('introVideo')" @busy="introBusy = $event" @failed="introFailed = $event" />
       <p class="lbl">{{ t.socials }}</p>
       <div class="two">
         <div v-for="[k, label] in SOCIALS" :key="k" class="f">
@@ -474,30 +555,30 @@ const err = (k: string) => errors.value[k]
       <legend class="sr-only">{{ t.steps[4] }}</legend>
       <div v-for="[k, label] in t.availability" :key="k" class="f yn">
         <span :id="fid(`${k}-l`)" class="lbl">{{ label }}</span>
-        <div class="seg" role="radiogroup" :aria-labelledby="fid(`${k}-l`)" :aria-invalid="!!err(k)">
+        <div class="seg" role="radiogroup" :aria-labelledby="fid(`${k}-l`)" :aria-invalid="!!err(k)" :aria-describedby="eid(k)">
           <label><input v-model="f[k]" type="radio" :value="true" :name="fid(k)"> {{ t.yes }}</label>
           <label><input v-model="f[k]" type="radio" :value="false" :name="fid(k)"> {{ t.no }}</label>
         </div>
-        <p class="bad">{{ err(k) }}</p>
+        <p :id="eid(k)" class="bad">{{ err(k) }}</p>
       </div>
-      <label class="check"><input v-model="f.confirmsAge" type="checkbox" :aria-invalid="!!err('confirmsAge')"> <span>{{ t.confirmsAge }}</span></label>
-      <p class="bad">{{ err('confirmsAge') }}</p>
+      <label class="check"><input v-model="f.confirmsAge" type="checkbox" :aria-invalid="!!err('confirmsAge')" :aria-describedby="eid('confirmsAge')"> <span>{{ t.confirmsAge }}</span></label>
+      <p :id="eid('confirmsAge')" class="bad">{{ err('confirmsAge') }}</p>
       <div class="declaration">
         <p><strong>{{ t.declarationTitle }}</strong></p>
         <p class="small">{{ t.declaration }}</p>
-        <label class="check"><input v-model="f.agreesToRules" type="checkbox" :aria-invalid="!!err('agreesToRules')"> <span>{{ t.agreesToRules }}</span></label>
-        <p class="bad">{{ err('agreesToRules') }}</p>
+        <label class="check"><input v-model="f.agreesToRules" type="checkbox" :aria-invalid="!!err('agreesToRules')" :aria-describedby="eid('agreesToRules')"> <span>{{ t.agreesToRules }}</span></label>
+        <p :id="eid('agreesToRules')" class="bad">{{ err('agreesToRules') }}</p>
         <div class="f">
           <label :for="fid('sig')">{{ t.signature }}</label>
-          <input :id="fid('sig')" v-model="f.signature" class="input sig" maxlength="150" autocomplete="off" :aria-invalid="!!err('signature')">
-          <p class="bad">{{ err('signature') }}</p>
+          <input :id="fid('sig')" v-model="f.signature" class="input sig" maxlength="150" autocomplete="off" :aria-invalid="!!err('signature')" :aria-describedby="eid('signature')">
+          <p :id="eid('signature')" class="bad">{{ err('signature') }}</p>
         </div>
       </div>
       <label class="check">
-        <input v-model="f.acceptsTerms" type="checkbox" :aria-invalid="!!err('acceptsTerms')">
+        <input v-model="f.acceptsTerms" type="checkbox" :aria-invalid="!!err('acceptsTerms')" :aria-describedby="eid('acceptsTerms')">
         <span>I accept the <a href="/terms" target="_blank" rel="noopener">{{ t.termsLink }}</a> and <a href="/privacy" target="_blank" rel="noopener">{{ t.privacyLink }}</a>. *</span>
       </label>
-      <p class="bad">{{ err('acceptsTerms') }}</p>
+      <p :id="eid('acceptsTerms')" class="bad">{{ err('acceptsTerms') }}</p>
       <label class="check"><input v-model="f.updatesOptIn" type="checkbox"> <span>{{ t.updates }}</span></label>
     </fieldset>
 
@@ -505,7 +586,6 @@ const err = (k: string) => errors.value[k]
       <label :for="fid('site')">Website</label>
       <input :id="fid('site')" v-model="f.website" type="text" tabindex="-1" autocomplete="off">
     </div>
-    <p class="bad msg" role="alert">{{ message }}</p>
     <div class="nav">
       <button v-if="step > 0" class="button ghost" type="button" @click="goTo(step - 1)">{{ t.back }}</button>
       <button class="button" type="submit" :disabled="sending">
@@ -566,6 +646,7 @@ select.input option { color: #16210B; }
 .small { font-size: 15px; opacity: .65; margin: 0; }
 .bad { color: rgb(232, 170, 170); font-weight: 400; margin: 0; font-size: 14px; }
 .bad:empty { display: none; }
+.summary { font-weight: 500; }
 .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 @media (max-width: 599px) {
   .audition:not(.flat) { padding: 16px; margin-inline: -4px; }

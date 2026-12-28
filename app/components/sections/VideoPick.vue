@@ -8,7 +8,7 @@ import { clockOf, uploadVideo, VIDEO_ACCEPT, VIDEO_MAX_BYTES, VIDEO_MAX_SECONDS,
  */
 const props = defineProps<{ eventId: string, kind: 'audition' | 'intro', label: string, hint?: string, invalid?: string }>()
 const videoId = defineModel<string | null>({ default: null })
-const emit = defineEmits<{ busy: [boolean] }>()
+const emit = defineEmits<{ busy: [boolean], failed: [boolean] }>()
 
 const t = site.audition
 const file = ref<File | null>(null)
@@ -21,7 +21,19 @@ let abort: AbortController | null = null
 const uid = useId()
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`
-watch(state, (s) => emit('busy', s === 'checking' || s === 'uploading'))
+watch(state, (s) => {
+  emit('busy', s === 'checking' || s === 'uploading')
+  emit('failed', s === 'failed')
+})
+
+/** The server refused this video (for example, it never finished uploading): ask for it again. */
+function refuse(why: string) {
+  abort?.abort()
+  videoId.value = null
+  state.value = 'failed'
+  problem.value = why
+}
+defineExpose({ refuse })
 
 async function upload() {
   if (!file.value) return
@@ -99,16 +111,16 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', guard); abort
       <div class="track"><span :style="{ width: `${Math.round(progress * 100)}%` }" /></div>
       <p class="small">{{ t.videoUploading(Math.round(progress * 100)) }}</p>
     </div>
-    <p v-if="state === 'failed'" class="bad" role="alert">{{ problem }}</p>
+    <p v-if="state === 'failed'" :id="`${uid}-e`" class="bad" role="alert">{{ problem }}</p>
     <div class="acts">
       <button v-if="state === 'failed' && file" type="button" class="button" @click="upload">{{ t.videoRetry }}</button>
       <label class="button ghost" :class="{ quiet: state !== 'idle' && state !== 'failed' }">
         {{ state === 'idle' ? t.videoChoose : t.videoChange }}
-        <input ref="input" class="sr-only" type="file" :accept="VIDEO_ACCEPT" :aria-labelledby="`${uid}-l`" :aria-invalid="!!invalid" @change="pick">
+        <input ref="input" class="sr-only" type="file" :accept="VIDEO_ACCEPT" :aria-labelledby="`${uid}-l`" :aria-invalid="!!invalid || state === 'failed'" :aria-describedby="`${uid}-e`" @change="pick">
       </label>
       <button v-if="state !== 'idle'" type="button" class="link" @click="remove">{{ t.videoRemove }}</button>
     </div>
-    <p v-if="invalid && state !== 'failed'" class="bad">{{ invalid }}</p>
+    <p v-if="invalid && state !== 'failed'" :id="`${uid}-e`" class="bad">{{ invalid }}</p>
   </div>
 </template>
 
