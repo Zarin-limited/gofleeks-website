@@ -82,7 +82,7 @@ async function registerFromBar() {
     <article v-if="e" class="event" :class="{ 'no-poster': !poster }">
       <div class="poster-col">
         <figure v-if="poster" class="poster">
-          <img :src="poster" :alt="copy.posterAlt(e.title)" width="1080" height="1080" fetchpriority="high">
+          <img :src="poster" :alt="copy.posterAlt(e.title)" fetchpriority="high">
         </figure>
         <section v-if="e.description" class="about" aria-labelledby="about-title">
           <h2 id="about-title" class="display">{{ copy.about }}</h2>
@@ -122,7 +122,7 @@ async function registerFromBar() {
 .poster-col { display: grid; gap: clamp(24px, 3vw, 40px); min-width: 0; }
 .panel-col { position: sticky; top: 20px; min-width: 0; scroll-margin-top: 20px; }
 .poster { margin: 0; }
-.poster img { display: block; max-width: 100%; width: auto; height: auto; max-height: 82svh; border-radius: 14px; }
+.poster img { display: block; max-width: 100%; width: auto; height: auto; max-height: 90svh; border-radius: 14px; }
 .about { display: grid; gap: 24px; }
 .about h2 { margin: 0; font-weight: 900; font-stretch: 75%; font-size: clamp(28px, 2.6vw, 38px); }
 /* Keeps the line breaks typed in admin, so a list of stages and dates reads as a list. */
@@ -142,7 +142,7 @@ async function registerFromBar() {
   .event, .event.no-poster { gap: 40px; }
   /* Edge to edge, straight under the header. */
   .poster { order: 0; margin: calc(clamp(24px, 4vw, 56px) * -1) calc(var(--gutter) * -1) -12px; }
-  .poster img { width: 100%; max-height: 75svh; object-fit: cover; border-radius: 0; }
+  .poster img { width: 100%; max-width: none; border-radius: 0; }
   .panel-col { order: 1; position: static; }
   .about { order: 2; }
   .bar {
