@@ -31,12 +31,16 @@ const f = reactive({
   gName: '', gRelationship: '', gPhone: '', gConsent: false,
   stageName: '', genres: [] as string[], otherGenre: '', singingFor: '', level: '' as '' | 'professional' | 'upcoming',
   competedBefore: null as YesNo, competitionDetails: '', releasedSongs: null as YesNo, instruments: '', inspiration: '', journey: '',
-  auditionVideo: '', introVideo: '', instagram: '', facebook: '', tiktok: '', youtube: '', x: '',
+  instagram: '', facebook: '', tiktok: '', youtube: '', x: '',
   physicalAuditionsLagos: null as YesNo, weeklyCompetitions: null as YesNo, rehearsalsAndPromotion: null as YesNo,
   travelInNigeria: null as YesNo, wholeCompetition: null as YesNo,
   confirmsAge: false, agreesToRules: false, signature: '', acceptsTerms: false, updatesOptIn: false, website: '',
 })
 const photo = ref<{ data: string, url: string } | null>(null)
+const auditionVideoId = ref<string | null>(null)
+const introVideoId = ref<string | null>(null)
+const auditionBusy = ref(false)
+const introBusy = ref(false)
 const photoBusy = ref(false)
 const step = ref(0)
 const errors = ref<Record<string, string>>({})
@@ -58,13 +62,6 @@ const minor = computed(() => age.value !== null && age.value >= 16 && age.value 
 const today = new Date().toISOString().slice(0, 10)
 
 const isPhone = (v: string) => /^\+?\d{7,15}$/.test(v.replace(/[\s().-]/g, ''))
-const isLink = (v: string) => {
-  try {
-    const u = new URL(v.trim())
-    return u.protocol === 'https:' && u.hostname.includes('.') && !u.username && !u.password
-  }
-  catch { return false }
-}
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
 
 function check(n: number): Record<string, string> {
@@ -97,8 +94,9 @@ function check(n: number): Record<string, string> {
   }
   if (n === 3) {
     if (!photo.value) e.photo = t.photoNeeded
-    if (!isLink(f.auditionVideo)) e.auditionVideo = t.badLink
-    if (f.introVideo.trim() && !isLink(f.introVideo)) e.introVideo = t.badLink
+    if (auditionBusy.value) e.auditionVideo = t.videoWait
+    else if (!auditionVideoId.value) e.auditionVideo = t.videoNeeded
+    if (introBusy.value) e.introVideo = t.videoWait
   }
   if (n === 4) {
     t.availability.forEach(([k]) => pick(k))
@@ -203,7 +201,7 @@ async function submit() {
             instruments: strOrNull(f.instruments), inspiration: strOrNull(f.inspiration), journey: strOrNull(f.journey),
           },
           submission: {
-            auditionVideo: f.auditionVideo.trim(), introVideo: strOrNull(f.introVideo),
+            auditionVideoId: auditionVideoId.value, introVideoId: introVideoId.value,
             instagram: strOrNull(f.instagram), facebook: strOrNull(f.facebook), tiktok: strOrNull(f.tiktok),
             youtube: strOrNull(f.youtube), x: strOrNull(f.x),
           },
@@ -460,16 +458,8 @@ const err = (k: string) => errors.value[k]
         <p>{{ t.videoRules }}</p>
         <p class="small">{{ t.videoHow }}</p>
       </div>
-      <div class="f">
-        <label :for="fid('av')">{{ t.auditionVideo }}</label>
-        <input :id="fid('av')" v-model="f.auditionVideo" class="input" type="url" inputmode="url" maxlength="500" placeholder="https://" :aria-invalid="!!err('auditionVideo')">
-        <p class="bad">{{ err('auditionVideo') }}</p>
-      </div>
-      <div class="f">
-        <label :for="fid('iv')">{{ t.introVideo }}</label>
-        <input :id="fid('iv')" v-model="f.introVideo" class="input" type="url" inputmode="url" maxlength="500" placeholder="https://" :aria-invalid="!!err('introVideo')">
-        <p class="bad">{{ err('introVideo') }}</p>
-      </div>
+      <VideoPick v-model="auditionVideoId" :event-id="event.id" kind="audition" :label="t.auditionVideo" :invalid="err('auditionVideo')" @busy="auditionBusy = $event" />
+      <VideoPick v-model="introVideoId" :event-id="event.id" kind="intro" :label="t.introVideo" :hint="t.introHint" :invalid="err('introVideo')" @busy="introBusy = $event" />
       <p class="lbl">{{ t.socials }}</p>
       <div class="two">
         <div v-for="[k, label] in SOCIALS" :key="k" class="f">
