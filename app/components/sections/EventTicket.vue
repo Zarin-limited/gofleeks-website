@@ -187,7 +187,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
     </div>
 
     <a v-if="poster && !plain" :href="more ?? undefined" class="thumb" :tabindex="more ? -1 : undefined" aria-hidden="true">
-      <img :src="poster" alt="" width="240" height="240" loading="lazy" decoding="async">
+      <img :src="poster" alt="" loading="lazy" decoding="async">
     </a>
 
     <div :class="plain ? 'aside' : 'stub'">
@@ -288,7 +288,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   box-shadow: inset 0 1px 0 rgba(243, 248, 220, .18), 0 30px 60px rgba(0, 0, 0, .25);
   transition: transform .4s var(--ease-out), border-color .3s;
 }
-/* With a poster the small square sits at the end of the first row. */
+/* With a poster, the whole poster sits at the end of the first row, never cropped. */
 .has-poster { grid-template-columns: auto minmax(0, 1fr) auto; }
 .feature { grid-column: 1 / -1; }
 .ticket:hover { transform: translateY(-4px); border-color: rgba(214, 242, 58, .45); }
@@ -317,12 +317,12 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
 .line svg { flex: none; margin-top: 4px; opacity: .8; }
 
 .thumb {
-  display: block; width: 112px; aspect-ratio: 1; align-self: start; border-radius: 18px; overflow: hidden;
+  display: block; width: 150px; align-self: start; border-radius: 18px; overflow: hidden;
   background: rgba(0, 0, 0, .25); border: 1px solid rgba(243, 248, 220, .2);
   box-shadow: 0 14px 30px rgba(0, 0, 0, .3); transform: rotate(2deg); transition: transform .4s var(--ease-out);
 }
 .ticket:hover .thumb { transform: rotate(0deg) scale(1.03); }
-.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb img { width: 100%; height: auto; display: block; }
 
 /* The tear-off stub: a dashed perforation with a notch cut from each side. */
 .stub {
@@ -349,7 +349,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
     border-color: rgba(214, 242, 58, .35);
   }
   .feature.has-poster { grid-template-columns: auto minmax(0, 1fr) auto minmax(260px, 320px); }
-  .feature .thumb { width: clamp(140px, 13vw, 190px); margin-left: 8px; }
+  .feature .thumb { width: clamp(240px, 22vw, 340px); margin-left: 8px; transform: none; }
   .feature .date { min-width: 128px; padding: 22px 16px; border-radius: 26px; }
   .feature .day { font-size: 92px; }
   .feature .wd, .feature .mo { font-size: 15px; }
@@ -373,7 +373,7 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   column-gap: clamp(32px, 4vw, 64px); row-gap: 28px; padding-block: clamp(36px, 4vw, 56px); border-top: 1px solid rgba(243, 248, 220, .2);
 }
 .art { grid-row: 1 / 3; align-self: start; display: block; min-width: 0; color: inherit; text-decoration: none; }
-.art img { display: block; max-width: 100%; width: auto; height: auto; max-height: 560px; border-radius: 14px; }
+.art img { display: block; max-width: 100%; width: auto; height: auto; max-height: min(820px, 90svh); border-radius: 14px; }
 .art img.waiting, .art-date { width: 900px; max-width: 100%; aspect-ratio: 1600 / 627; background: rgba(243, 248, 220, .07); }
 .art-date { display: grid; align-content: center; gap: 10px; padding: clamp(20px, 3vw, 44px); border-radius: 14px; font-weight: 700; }
 .art-day { color: var(--lemon); font-weight: 900; font-stretch: 70%; font-size: clamp(56px, 9vw, 128px); line-height: .82; white-space: nowrap; }
@@ -480,7 +480,9 @@ defineExpose({ open: () => { if (!ended.value && !result.value) openId.value = e
   .has-poster { grid-template-columns: minmax(0, 1fr) auto; }
   .has-poster .date { grid-column: 1; }
   .has-poster .body { grid-column: 1 / -1; }
-  .has-poster .thumb { grid-column: 2; grid-row: 1; width: 76px; border-radius: 14px; }
+  .has-poster .date { grid-row: 2; }
+  .has-poster .body { grid-row: 3; }
+  .has-poster .thumb { grid-column: 1 / -1; grid-row: 1; width: 100%; border-radius: 16px; transform: none; }
   .ticket:hover, .ticket:hover .thumb { transform: none; }
   .date {
     display: flex; align-items: baseline; justify-content: flex-start; gap: 10px;
