@@ -44,7 +44,24 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
   robots: () => (config.public.indexable && e.value ? 'index, follow' : 'noindex, nofollow'),
 })
-useHead({ link: () => (siteUrl && e.value ? [{ rel: 'canonical', href: `${siteUrl}/events/${slug}` }] : []) })
+useHead({
+  link: () => (siteUrl && e.value ? [{ rel: 'canonical', href: `${siteUrl}/events/${slug}` }] : []),
+  // Lets search engines show the date and place. "<" is escaped so event text can't close the tag.
+  script: () => (e.value
+    ? [{ type: 'application/ld+json', innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Event',
+        name: e.value.title,
+        description: summary.value,
+        startDate: e.value.startsAt,
+        endDate: e.value.endsAt ?? undefined,
+        location: { '@type': 'Place', name: e.value.venue },
+        image: poster.value ? `${origin}${poster.value}` : `${origin}/og-image.png`,
+        organizer: { '@type': 'Organization', name: site.owner, url: `${origin}/` },
+        isAccessibleForFree: true,
+      }).replace(/</g, '\\u003c') }]
+    : []),
+})
 
 // Spots left change all the time: fetch again once the page is open in the browser.
 onMounted(() => { if (e.value) void refresh() })

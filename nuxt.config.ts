@@ -28,14 +28,14 @@ export default defineNuxtConfig({
       notifyEmail: '', // NUXT_WAITLIST_NOTIFY_EMAIL: the inbox that receives each signup
     },
     public: {
-      // Set NUXT_PUBLIC_SITE_URL only once the owner confirms the public domain.
-      siteUrl: '',
+      // The public domain, used for canonical links, the sitemap and share previews.
+      siteUrl: 'https://gofleeksnow.com',
       // Share previews (WhatsApp, X, LinkedIn) need an absolute og:image address. Until siteUrl is
       // set, use the production address that Vercel provides at build time. This is not the
       // canonical domain and is never used for the canonical link.
       shareBaseUrl: vercelProductionHost ? `https://${vercelProductionHost}` : '',
-      // Keep the preview out of search engines until the launch is approved.
-      indexable: false,
+      // Lets search engines list the site. NUXT_PUBLIC_INDEXABLE=false hides it again.
+      indexable: true,
     },
   },
   app: {
