@@ -17,12 +17,13 @@ test('prerendered HTML contains the brand, every official term and the launch st
   expect(html).toMatch(/<html[^>]*lang="en"/)
 })
 
-test('metadata: title, description, share image, preview is not indexable', async ({ page }) => {
+test('metadata: title, description, share image, indexable with a canonical address', async ({ page }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle('Gofleeks: coming soon to Android')
+  await expect(page).toHaveTitle('Gofleeks: a new social app for photos, videos and music')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /social app/)
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /og-image\.png$/)
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index, follow')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://gofleeksnow.com/')
 })
 
 test('no claims outside the confirmed launch scope', async ({ page }) => {

@@ -7,6 +7,55 @@ const stretch = computed(() => width.value / 100)
 const interactive = ref(false)
 onMounted(() => { interactive.value = true })
 
+// Full-screen photos that dissolve into one another, with no arrows or dots. Each has a wide and an
+// upright crop. A photo is only downloaded shortly before its turn.
+const slides = [
+  ['03-hero-desktop-sky', '03-hero-mobile-sky', '50% 30%', '50% 20%'],
+  ['02-hero-desktop-friends', '02-hero-mobile-friends'],
+  ['03-hero-desktop-laugh', '03-hero-mobile-laugh'],
+  ['04-hero-desktop-colour', '04-hero-mobile-colour'],
+  ['05-hero-desktop-selfie', '05-hero-mobile-selfie'],
+].map(([wide, tall, wideAt = '50% 30%', tallAt = '50% 30%']) => ({ wide: `/images/hero/${wide}.webp`, tall: `/images/hero/${tall}.webp`, wideAt, tallAt }))
+
+const SLIDE_MS = 6000
+const current = ref(0)
+const previous = ref(-1)
+const wanted = ref([0])
+const photo = ref<HTMLElement | null>(null)
+let timer: number | undefined
+let observer: IntersectionObserver | undefined
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const wide = window.matchMedia('(min-width: 720px)')
+  let inView = true
+  let busy = false
+  const advance = async () => {
+    if (busy || document.hidden || !inView) return
+    busy = true
+    const next = (current.value + 1) % slides.length
+    const img = new Image()
+    img.src = wide.matches ? slides[next]!.wide : slides[next]!.tall
+    try {
+      // Wait for the photo, so a slow connection never fades to an empty frame.
+      await img.decode()
+      if (!wanted.value.includes(next)) wanted.value.push(next)
+      await nextTick()
+      previous.value = current.value
+      current.value = next
+    }
+    catch { /* the photo didn't arrive: try again on the next turn */ }
+    busy = false
+  }
+  timer = window.setInterval(advance, SLIDE_MS)
+  observer = new IntersectionObserver(([entry]) => { inView = !!entry?.isIntersecting })
+  if (photo.value) observer.observe(photo.value)
+})
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  observer?.disconnect()
+})
+
 // The statement, one sentence per column.
 const words = site.hero.statement.split(/(?<=\.)\s+/)
 </script>
@@ -15,7 +64,15 @@ const words = site.hero.statement.split(/(?<=\.)\s+/)
   <section id="top" class="hero" aria-labelledby="wordmark">
     <div class="stage">
       <!-- A CSS background per breakpoint, so each screen downloads only its own file. -->
-      <div class="hero-photo" aria-hidden="true" />
+      <div ref="photo" class="hero-photo" aria-hidden="true">
+        <div
+          v-for="(slide, i) in slides"
+          :key="slide.wide"
+          class="slide"
+          :class="{ on: i === current, was: i === previous }"
+          :style="wanted.includes(i) ? { '--wide': `url(${slide.wide})`, '--tall': `url(${slide.tall})`, '--wide-at': slide.wideAt, '--tall-at': slide.tallAt } : undefined"
+        />
+      </div>
 
       <div class="head">
         <h1 id="wordmark" class="lockup" aria-label="Gofleeks">
@@ -56,13 +113,16 @@ const words = site.hero.statement.split(/(?<=\.)\s+/)
 }
 /* The zoom runs on the inner layer, so the box itself stays exactly the size of the screen. */
 .hero-photo { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
-.hero-photo::before {
-  content: ''; position: absolute; inset: 0;
-  background: url('/images/hero/03-hero-mobile-sky.webp') 50% 20% / cover no-repeat;
-  animation: settle 1.8s var(--ease-out) both;
+.slide {
+  position: absolute; inset: 0; opacity: 0;
+  background: var(--tall) var(--tall-at) / cover no-repeat;
+  transition: opacity 1.8s ease-in-out;
 }
-@media (min-width: 720px) { .hero-photo::before { background-image: url('/images/hero/03-hero-desktop-sky.webp'); background-position: 50% 30%; } }
-@keyframes settle { from { transform: scale(1.12); } }
+/* The outgoing photo stays solid underneath while the next fades in over it, so nothing dips dark. */
+.slide.was { opacity: 1; z-index: 1; transition: none; animation: drift 8s linear both; }
+.slide.on { opacity: 1; z-index: 2; animation: drift 8s linear both; }
+@media (min-width: 720px) { .slide { background-image: var(--wide); background-position: var(--wide-at); } }
+@keyframes drift { from { transform: scale(1.1); } to { transform: scale(1); } }
 /* Shade at the top and bottom keeps the type readable and leaves the face clear. */
 .stage::after {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -105,5 +165,5 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
   .foot { gap: 6px; }
   .control { padding-top: 6px; }
 }
-@media (prefers-reduced-motion: reduce) { .hero-photo::before, .word span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.on, .slide.was, .word span { animation: none; transition: none; } }
 </style>

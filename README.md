@@ -47,8 +47,8 @@ All copy lives in `app/content/site.ts`. Keep the official spellings: Gofleeks, 
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NUXT_PUBLIC_SITE_URL` | empty | Public origin, used for the canonical URL and an absolute share image |
-| `NUXT_PUBLIC_INDEXABLE` | `false` | Pages carry `noindex, nofollow` until launch |
+| `NUXT_PUBLIC_SITE_URL` | `https://gofleeksnow.com` | Public origin, used for the canonical URL and an absolute share image |
+| `NUXT_PUBLIC_INDEXABLE` | `true` | Set to `false` to add `noindex, nofollow` to every page |
 | `NUXT_WAITLIST_API_URL` | empty | Gofleeks API origin. Signups are saved in its `waitlist_signups` table, one row per email |
 | `NUXT_WAITLIST_API_TOKEN` | empty | Same value as the API's `WAITLIST_TOKEN` |
 | `NUXT_WAITLIST_SMTP_USER` | empty | SMTP login. With neither the API nor SMTP set, the form says the list isn't open yet |

@@ -10,10 +10,11 @@ export const site = {
   owner: 'ZARAIN LIMITED',
   launchStatus: 'Coming soon to Android',
   seo: {
-    title: 'Gofleeks: coming soon to Android',
+    title: 'Gofleeks: a new social app for photos, videos and music',
     description:
       'Gofleeks is a new social app for sharing photos, videos, music and words, and talking with the people who share them. Coming soon to Android, for adults 18 and over.',
   },
+  music: { play: 'Play music', pause: 'Pause music' },
   hero: {
     descriptor: 'A new social app. Coming soon to Android.',
     statement: 'Post it. Say it. Find your people.',
